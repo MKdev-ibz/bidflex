@@ -1,0 +1,24 @@
+/* Bidflex admin */
+.bidfx-form input[type="datetime-local"] { min-width: 14rem; }
+.bidfx-steps { max-width: 32rem; margin-top: .5rem; }
+.bidfx-status-list { margin: 0 0 1em; }
+.bidfx-state {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 3px;
+	background: #f0f0f1;
+	color: #1d2327;
+	font-weight: 600;
+	font-size: 12px;
+	line-height: 1.6;
+}
+.bidfx-state--scheduled { background: #e5f0fa; color: #0a4b78; }
+.bidfx-state--active { background: #e7f5ea; color: #00611c; }
+.bidfx-state--awaiting_payment,
+.bidfx-state--pending_choice { background: #fcf2df; color: #6e4b00; }
+.bidfx-state--paid,
+.bidfx-state--awarded { background: #00611c; color: #fff; }
+.bidfx-state--payment_expired,
+.bidfx-state--cancelled { background: #fcebeb; color: #8a1f1f; }
+.bidfx-state--unsold { background: #f0f0f1; color: #50575e; }
+.bidfx-cancel { color: #b32d2e !important; border-color: #b32d2e !important; }

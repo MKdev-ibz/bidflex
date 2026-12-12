@@ -1,0 +1,415 @@
+<?php
+/**
+ * Settings screen.
+ *
+ * @package Bidflex
+ */
+
+namespace Bidflex\Admin;
+
+use Bidflex\Auction\Auction;
+use Bidflex\Auction\Types\Registry;
+use Bidflex\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Bidflex → Settings, with one tab per group of options.
+ */
+final class SettingsPage {
+
+	const SLUG  = 'bidfx-settings';
+	const GROUP = 'bidfx_settings_group';
+
+	/**
+	 * Hooks.
+	 */
+	public function register_hooks(): void {
+		add_action( 'admin_menu', array( $this, 'menu' ) );
+		add_action( 'admin_init', array( $this, 'register' ) );
+		add_action( 'admin_notices', array( $this, 'setup_notice' ) );
+	}
+
+	/**
+	 * Tabs: slug => label.
+	 *
+	 * @return array<string,string>
+	 */
+	private function tabs(): array {
+		/**
+		 * Filters the settings tabs.
+		 *
+		 * @param array<string,string> $tabs Slug => label.
+		 */
+		return (array) apply_filters(
+			'bidfx_settings_tabs',
+			array(
+				'general'       => __( 'General', 'bidflex' ),
+				'participation' => __( 'Participation', 'bidflex' ),
+				'dutch'         => __( 'Dutch auction', 'bidflex' ),
+				'advanced'      => __( 'Advanced', 'bidflex' ),
+			)
+		);
+	}
+
+	/**
+	 * Current tab.
+	 */
+	private function current_tab(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation.
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
+		return array_key_exists( $tab, $this->tabs() ) ? $tab : 'general';
+	}
+
+	/**
+	 * Submenu under Bidflex.
+	 */
+	public function menu(): void {
+		add_submenu_page(
+			'edit.php?post_type=' . Auction::POST_TYPE,
+			__( 'Bidflex settings', 'bidflex' ),
+			__( 'Settings', 'bidflex' ),
+			'manage_options',
+			self::SLUG,
+			array( $this, 'render' )
+		);
+	}
+
+	/**
+	 * Registers the option, sections and fields.
+	 */
+	public function register(): void {
+		register_setting(
+			self::GROUP,
+			Settings::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( $this, 'sanitize' ),
+				'default'           => Settings::defaults(),
+			)
+		);
+
+		$s = Settings::all();
+
+		// General.
+		add_settings_section( 'bidfx_general', '', '__return_false', 'bidfx-general' );
+		add_settings_field( 'post_types', __( 'Post types with auctions', 'bidflex' ), array( $this, 'field_post_types' ), 'bidfx-general', 'bidfx_general' );
+		add_settings_field( 'active_type', __( 'Auction type', 'bidflex' ), array( $this, 'field_active_type' ), 'bidfx-general', 'bidfx_general' );
+		add_settings_field( 'currency', __( 'Currency', 'bidflex' ), array( $this, 'field_currency' ), 'bidfx-general', 'bidfx_general' );
+		add_settings_field(
+			'terms_url',
+			__( 'Auction terms page', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-general',
+			'bidfx_general',
+			array(
+				'key'   => 'terms_url',
+				'type'  => 'url',
+				'value' => $s['terms_url'],
+				'help'  => __( 'Optional. If set, bidders must accept these terms before bidding. The text of the terms is your responsibility.', 'bidflex' ),
+			)
+		);
+
+		// Participation.
+		add_settings_section( 'bidfx_participation', '', '__return_false', 'bidfx-participation' );
+		add_settings_field( 'bid_permission', __( 'Who can bid', 'bidflex' ), array( $this, 'field_bid_permission' ), 'bidfx-participation', 'bidfx_participation' );
+		add_settings_field(
+			'poll_interval',
+			__( 'Live update every', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-participation',
+			'bidfx_participation',
+			array(
+				'key'    => 'poll_interval',
+				'type'   => 'number',
+				'value'  => $s['poll_interval'],
+				'min'    => 2,
+				'max'    => 60,
+				'suffix' => __( 'seconds', 'bidflex' ),
+				'help'   => __( 'How often open auction pages ask for the current price and bids.', 'bidflex' ),
+			)
+		);
+
+		// Dutch.
+		add_settings_section( 'bidfx_dutch', '', '__return_false', 'bidfx-dutch' );
+		add_settings_field(
+			'dutch_interval',
+			__( 'Price drops every', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-dutch',
+			'bidfx_dutch',
+			array(
+				'key'    => 'dutch_interval',
+				'type'   => 'number',
+				'value'  => $s['dutch_interval'],
+				'min'    => 1,
+				'max'    => 1440,
+				'suffix' => __( 'minutes', 'bidflex' ),
+				'help'   => __( 'The drop per step is calculated so the last step is exactly the minimum price. Each auction keeps the interval it had when it was saved, so changing it here does not affect auctions with bids.', 'bidflex' ),
+			)
+		);
+
+		// Advanced.
+		add_settings_section( 'bidfx_advanced', '', '__return_false', 'bidfx-advanced' );
+		add_settings_field( 'delete_data', __( 'Uninstall', 'bidflex' ), array( $this, 'field_delete_data' ), 'bidfx-advanced', 'bidfx_advanced' );
+
+		/**
+		 * Lets add-ons register their own sections and fields.
+		 */
+		do_action( 'bidfx_register_settings' );
+	}
+
+	/**
+	 * Sanitizes the submitted tab and keeps the values of the other tabs.
+	 *
+	 * @param mixed $input Submitted values.
+	 * @return array<string,mixed>
+	 */
+	public function sanitize( $input ): array {
+		$out   = Settings::all();
+		$input = is_array( $input ) ? $input : array();
+		$tab   = isset( $input['_tab'] ) ? sanitize_key( $input['_tab'] ) : '';
+
+		switch ( $tab ) {
+			case 'general':
+				$allowed           = array_keys( $this->public_post_types() );
+				$posted            = array_map( 'sanitize_key', (array) ( $input['post_types'] ?? array() ) );
+				$out['post_types'] = array_values( array_intersect( $posted, $allowed ) );
+
+				$type = sanitize_key( $input['active_type'] ?? '' );
+				if ( Registry::get( $type ) ) {
+					$out['active_type'] = $type;
+				}
+
+				$out['currency_symbol'] = sanitize_text_field( $input['currency_symbol'] ?? $out['currency_symbol'] );
+				$position               = sanitize_key( $input['currency_position'] ?? '' );
+				if ( in_array( $position, array( 'left', 'left_space', 'right', 'right_space' ), true ) ) {
+					$out['currency_position'] = $position;
+				}
+				$out['thousand_sep'] = substr( sanitize_text_field( $input['thousand_sep'] ?? $out['thousand_sep'] ), 0, 3 );
+				$out['decimal_sep']  = substr( sanitize_text_field( $input['decimal_sep'] ?? $out['decimal_sep'] ), 0, 3 );
+				$out['terms_url']    = esc_url_raw( $input['terms_url'] ?? '' );
+				break;
+
+			case 'participation':
+				$permission            = sanitize_key( $input['bid_permission'] ?? '' );
+				$out['bid_permission'] = in_array( $permission, array( 'any', 'capability' ), true ) ? $permission : 'any';
+				$out['poll_interval']  = min( 60, max( 2, absint( $input['poll_interval'] ?? 5 ) ) );
+				break;
+
+			case 'dutch':
+				$out['dutch_interval'] = min( 1440, max( 1, absint( $input['dutch_interval'] ?? 10 ) ) );
+				break;
+
+			case 'advanced':
+				$out['delete_data'] = ! empty( $input['delete_data'] );
+				break;
+		}
+
+		/**
+		 * Filters the sanitized settings (add-ons sanitize their own keys here).
+		 *
+		 * @param array<string,mixed> $out   Sanitized settings.
+		 * @param array<string,mixed> $input Raw input.
+		 * @param string              $tab   Submitted tab.
+		 */
+		return (array) apply_filters( 'bidfx_sanitize_settings', $out, $input, $tab );
+	}
+
+	/**
+	 * Renders the page.
+	 */
+	public function render(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$current = $this->current_tab();
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Bidflex settings', 'bidflex' ); ?></h1>
+			<nav class="nav-tab-wrapper">
+				<?php foreach ( $this->tabs() as $slug => $label ) : ?>
+					<a href="<?php echo esc_url( add_query_arg( 'tab', $slug ) ); ?>" class="nav-tab <?php echo $slug === $current ? 'nav-tab-active' : ''; ?>"><?php echo esc_html( $label ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+			<form method="post" action="options.php">
+				<?php
+				settings_fields( self::GROUP );
+				printf( '<input type="hidden" name="%s[_tab]" value="%s">', esc_attr( Settings::OPTION ), esc_attr( $current ) );
+				do_settings_sections( 'bidfx-' . $current );
+				submit_button();
+				?>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Generic text/number/url field.
+	 *
+	 * @param array<string,mixed> $args Field arguments.
+	 */
+	public function field_text( array $args ): void {
+		printf(
+			'<input type="%1$s" name="%2$s[%3$s]" id="bidfx-%3$s" value="%4$s" class="%5$s" %6$s %7$s> %8$s',
+			esc_attr( $args['type'] ),
+			esc_attr( Settings::OPTION ),
+			esc_attr( $args['key'] ),
+			esc_attr( (string) $args['value'] ),
+			'number' === $args['type'] ? 'small-text' : 'regular-text',
+			isset( $args['min'] ) ? 'min="' . esc_attr( (string) $args['min'] ) . '"' : '',
+			isset( $args['max'] ) ? 'max="' . esc_attr( (string) $args['max'] ) . '"' : '',
+			esc_html( $args['suffix'] ?? '' )
+		);
+		if ( ! empty( $args['help'] ) ) {
+			echo '<p class="description">' . esc_html( $args['help'] ) . '</p>';
+		}
+	}
+
+	/**
+	 * Post types checkboxes.
+	 */
+	public function field_post_types(): void {
+		$selected = Settings::post_types();
+		echo '<fieldset>';
+		foreach ( $this->public_post_types() as $name => $label ) {
+			printf(
+				'<label><input type="checkbox" name="%1$s[post_types][]" value="%2$s" %3$s> %4$s</label><br>',
+				esc_attr( Settings::OPTION ),
+				esc_attr( $name ),
+				checked( in_array( $name, $selected, true ), true, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</fieldset><p class="description">' . esc_html__( 'Posts of these types get an “Auctions” box where you can create auctions for them.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * Active auction type (one in the free version).
+	 */
+	public function field_active_type(): void {
+		/**
+		 * Lets Bidflex Pro replace this field (several types at once).
+		 *
+		 * @param bool $handled Whether the field was rendered by an add-on.
+		 */
+		if ( apply_filters( 'bidfx_render_type_setting', false ) ) {
+			return;
+		}
+
+		$active = (string) Settings::get( 'active_type' );
+		echo '<fieldset>';
+		foreach ( Registry::all() as $slug => $type ) {
+			printf(
+				'<label><input type="radio" name="%1$s[active_type]" value="%2$s" %3$s> <strong>%4$s</strong> — %5$s</label><br>',
+				esc_attr( Settings::OPTION ),
+				esc_attr( $slug ),
+				checked( $active, $slug, false ),
+				esc_html( $type->label() ),
+				esc_html( $type->description() )
+			);
+		}
+		echo '</fieldset><p class="description">' . esc_html__( 'New auctions use this type. Existing auctions keep their own type until they finish.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * Currency format (only without WooCommerce).
+	 */
+	public function field_currency(): void {
+		if ( class_exists( 'WooCommerce' ) ) {
+			echo '<p>' . esc_html__( 'WooCommerce is active: its currency settings are used.', 'bidflex' ) . '</p>';
+			return;
+		}
+
+		$s         = Settings::all();
+		$o         = Settings::OPTION;
+		$positions = array(
+			'left'        => __( 'Left (€99.99)', 'bidflex' ),
+			'left_space'  => __( 'Left with space (€ 99.99)', 'bidflex' ),
+			'right'       => __( 'Right (99.99€)', 'bidflex' ),
+			'right_space' => __( 'Right with space (99.99 €)', 'bidflex' ),
+		);
+		?>
+		<p>
+			<label><?php esc_html_e( 'Symbol', 'bidflex' ); ?> <input type="text" class="small-text" name="<?php echo esc_attr( $o ); ?>[currency_symbol]" value="<?php echo esc_attr( $s['currency_symbol'] ); ?>"></label>
+			<label><?php esc_html_e( 'Position', 'bidflex' ); ?>
+				<select name="<?php echo esc_attr( $o ); ?>[currency_position]">
+					<?php foreach ( $positions as $key => $label ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $s['currency_position'], $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</label>
+		</p>
+		<p>
+			<label><?php esc_html_e( 'Thousand separator', 'bidflex' ); ?> <input type="text" class="small-text" name="<?php echo esc_attr( $o ); ?>[thousand_sep]" value="<?php echo esc_attr( $s['thousand_sep'] ); ?>"></label>
+			<label><?php esc_html_e( 'Decimal separator', 'bidflex' ); ?> <input type="text" class="small-text" name="<?php echo esc_attr( $o ); ?>[decimal_sep]" value="<?php echo esc_attr( $s['decimal_sep'] ); ?>"></label>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Who can bid.
+	 */
+	public function field_bid_permission(): void {
+		$value   = (string) Settings::get( 'bid_permission' );
+		$options = array(
+			'any'        => __( 'Any logged-in user', 'bidflex' ),
+			'capability' => __( 'Only users with the Bidder or Provider role (or administrators)', 'bidflex' ),
+		);
+		echo '<fieldset>';
+		foreach ( $options as $key => $label ) {
+			printf(
+				'<label><input type="radio" name="%1$s[bid_permission]" value="%2$s" %3$s> %4$s</label><br>',
+				esc_attr( Settings::OPTION ),
+				esc_attr( $key ),
+				checked( $value, $key, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</fieldset><p class="description">' . esc_html__( 'Applies to forward and Dutch auctions. Reverse auctions always require the Provider role.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * Delete data on uninstall.
+	 */
+	public function field_delete_data(): void {
+		printf(
+			'<label><input type="checkbox" name="%1$s[delete_data]" value="1" %2$s> %3$s</label>',
+			esc_attr( Settings::OPTION ),
+			checked( (bool) Settings::get( 'delete_data' ), true, false ),
+			esc_html__( 'Delete all auctions, bids, roles and settings when the plugin is deleted', 'bidflex' )
+		);
+	}
+
+	/**
+	 * Public post types except media.
+	 *
+	 * @return array<string,string> Name => label.
+	 */
+	private function public_post_types(): array {
+		$out = array();
+		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $name => $object ) {
+			if ( 'attachment' !== $name ) {
+				$out[ $name ] = $object->labels->name;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Reminds the admin to choose the post types.
+	 */
+	public function setup_notice(): void {
+		$screen = get_current_screen();
+		if ( ! $screen || Auction::POST_TYPE !== $screen->post_type || ! current_user_can( 'manage_options' ) || array() !== Settings::post_types() ) {
+			return;
+		}
+		$url = admin_url( 'edit.php?post_type=' . Auction::POST_TYPE . '&page=' . self::SLUG );
+		printf(
+			'<div class="notice notice-warning"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+			esc_html__( 'Bidflex: choose the post types that can have auctions before creating one.', 'bidflex' ),
+			esc_url( $url ),
+			esc_html__( 'Go to settings', 'bidflex' )
+		);
+	}
+}
