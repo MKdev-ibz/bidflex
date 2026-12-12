@@ -1,0 +1,215 @@
+<?php
+/**
+ * Payment info and actions in the auction status box.
+ *
+ * @package Bidflex
+ */
+
+namespace Bidflex\Admin;
+
+use Bidflex\Auction\Auction;
+use Bidflex\Auction\StateMachine;
+use Bidflex\Dates;
+use Bidflex\Lock;
+use Bidflex\Money;
+use Bidflex\Payments\PaymentService;
+use Bidflex\Payments\WooGateway;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Mark as paid, resend the payment email, give a new deadline, close as unsold, relaunch.
+ */
+final class PaymentActions {
+
+	const ACTION = 'bidfx_payment_action';
+
+	/**
+	 * Hooks.
+	 */
+	public function register_hooks(): void {
+		add_action( 'bidfx_auction_status_box', array( $this, 'render' ) );
+		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle' ) );
+		add_action( 'admin_notices', array( $this, 'notice' ) );
+	}
+
+	/**
+	 * Actions available in each state.
+	 *
+	 * @param Auction $auction Auction.
+	 * @return array<string,string> Action => label.
+	 */
+	private function actions( Auction $auction ): array {
+		$labels = array(
+			'mark_paid' => __( 'Mark as paid', 'bidflex' ),
+			'resend'    => __( 'Resend payment email', 'bidflex' ),
+			'reopen'    => __( 'Give a new deadline', 'bidflex' ),
+			'unsold'    => __( 'Close without sale', 'bidflex' ),
+			'relaunch'  => __( 'Relaunch auction', 'bidflex' ),
+		);
+		$by_state = array(
+			StateMachine::AWAITING_PAYMENT => array( 'mark_paid', 'resend' ),
+			StateMachine::PAYMENT_EXPIRED  => array( 'mark_paid', 'reopen', 'unsold', 'relaunch' ),
+			StateMachine::UNSOLD           => array( 'relaunch' ),
+			StateMachine::CANCELLED        => array( 'relaunch' ),
+		);
+		return array_intersect_key( $labels, array_flip( $by_state[ $auction->state() ] ?? array() ) );
+	}
+
+	/**
+	 * Payment details and buttons.
+	 *
+	 * @param Auction $auction Auction.
+	 */
+	public function render( Auction $auction ): void {
+		$gateway_id = (string) $auction->meta( 'payment_gateway' );
+
+		if ( '' !== $gateway_id ) {
+			$gateway = PaymentService::gateway_for( $auction );
+			echo '<h4>' . esc_html__( 'Payment', 'bidflex' ) . '</h4><ul class="bidfx-status-list">';
+			printf( '<li>%1$s <strong>%2$s</strong></li>', esc_html__( 'Method:', 'bidflex' ), esc_html( $gateway->label() ) );
+			printf( '<li>%1$s <strong>%2$s</strong></li>', esc_html__( 'Amount:', 'bidflex' ), esc_html( Money::format( (int) $auction->meta( 'payment_amount' ) ) ) );
+			if ( $auction->meta( 'paid_at' ) ) {
+				printf( '<li>%1$s <strong>%2$s</strong></li>', esc_html__( 'Paid on:', 'bidflex' ), esc_html( Dates::format( (int) $auction->meta( 'paid_at' ) ) ) );
+			} else {
+				printf( '<li>%1$s <strong>%2$s</strong></li>', esc_html__( 'Deadline:', 'bidflex' ), esc_html( Dates::format( (int) $auction->meta( 'payment_due' ) ) ) );
+			}
+			if ( $gateway instanceof WooGateway ) {
+				$order = $gateway->order( $auction );
+				if ( $order ) {
+					printf(
+						'<li><a href="%1$s">%2$s</a> (%3$s)</li>',
+						esc_url( $order->get_edit_order_url() ),
+						/* translators: %s: order number. */
+						esc_html( sprintf( __( 'Order #%s', 'bidflex' ), $order->get_order_number() ) ),
+						esc_html( wc_get_order_status_name( $order->get_status() ) )
+					);
+				}
+			}
+			echo '</ul>';
+		}
+
+		foreach ( $this->actions( $auction ) as $action => $label ) {
+			$url = wp_nonce_url(
+				admin_url( 'admin-post.php?action=' . self::ACTION . '&do=' . $action . '&auction=' . $auction->id() ),
+				self::ACTION . '_' . $action . '_' . $auction->id()
+			);
+			printf( '<p><a class="button" href="%1$s">%2$s</a></p>', esc_url( $url ), esc_html( $label ) );
+		}
+	}
+
+	/**
+	 * Runs an action.
+	 */
+	public function handle(): void {
+		$id     = isset( $_GET['auction'] ) ? absint( $_GET['auction'] ) : 0;
+		$action = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : '';
+		check_admin_referer( self::ACTION . '_' . $action . '_' . $id );
+
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'bidflex' ), 403 );
+		}
+
+		$auction = Auction::get( $id );
+		if ( ! $auction || ! array_key_exists( $action, $this->actions( $auction ) ) ) {
+			$this->back( $id, 'invalid' );
+		}
+
+		$result = 'done';
+		switch ( $action ) {
+			case 'mark_paid':
+				PaymentService::mark_paid( $id, 'manual:' . get_current_user_id() );
+				break;
+			case 'resend':
+				/** This action is documented in includes/Payments/PaymentService.php */
+				do_action( 'bidfx_payment_started', $id );
+				break;
+			case 'reopen':
+				$result = PaymentService::reopen( $auction ) ? 'done' : 'invalid';
+				break;
+			case 'unsold':
+				if ( Lock::acquire( $id ) ) {
+					try {
+						$result = StateMachine::transition( $id, StateMachine::PAYMENT_EXPIRED, StateMachine::UNSOLD ) ? 'done' : 'invalid';
+					} finally {
+						Lock::release( $id );
+					}
+				}
+				break;
+			case 'relaunch':
+				$new = $this->relaunch( $auction );
+				if ( $new ) {
+					wp_safe_redirect( add_query_arg( 'bidfx_notice', 'relaunched', (string) get_edit_post_link( $new, 'url' ) ) );
+					exit;
+				}
+				$result = 'invalid';
+				break;
+		}
+
+		$this->back( $id, $result );
+	}
+
+	/**
+	 * Creates a draft copy of an auction (same post, type and prices, no dates).
+	 *
+	 * @param Auction $auction Auction to copy.
+	 * @return int New auction ID (0 on failure).
+	 */
+	private function relaunch( Auction $auction ): int {
+		$new = wp_insert_post(
+			array(
+				'post_type'   => Auction::POST_TYPE,
+				'post_status' => 'draft',
+				'post_parent' => $auction->host_id(),
+				'post_title'  => $auction->post()->post_title,
+			),
+			true
+		);
+		if ( is_wp_error( $new ) ) {
+			return 0;
+		}
+		foreach ( array( 'type', 'interval', 'start_price', 'min_step', 'reserve_price', 'floor_price', 'deposit_percent' ) as $key ) {
+			$value = $auction->meta( $key );
+			if ( '' !== (string) $value ) {
+				update_post_meta( $new, '_bidfx_' . $key, $value );
+			}
+		}
+		update_post_meta( $new, StateMachine::META_KEY, StateMachine::DRAFT );
+
+		/**
+		 * Fires after an auction is relaunched as a new draft.
+		 *
+		 * @param int $new_id      New auction ID.
+		 * @param int $original_id Original auction ID.
+		 */
+		do_action( 'bidfx_auction_relaunched', $new, $auction->id() );
+		return $new;
+	}
+
+	/**
+	 * Redirects back to the auction with a notice.
+	 *
+	 * @param int    $id     Auction ID.
+	 * @param string $result Notice key.
+	 */
+	private function back( int $id, string $result ): void {
+		wp_safe_redirect( add_query_arg( 'bidfx_notice', $result, (string) get_edit_post_link( $id, 'url' ) ) );
+		exit;
+	}
+
+	/**
+	 * Result notice.
+	 */
+	public function notice(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+		$key      = isset( $_GET['bidfx_notice'] ) ? sanitize_key( wp_unslash( $_GET['bidfx_notice'] ) ) : '';
+		$messages = array(
+			'done'       => array( 'success', __( 'Done.', 'bidflex' ) ),
+			'relaunched' => array( 'success', __( 'A new draft auction was created with the same post and prices. Set the dates and publish it.', 'bidflex' ) ),
+			'invalid'    => array( 'error', __( 'That action is not possible in the current state of the auction.', 'bidflex' ) ),
+		);
+		if ( isset( $messages[ $key ] ) ) {
+			printf( '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>', esc_attr( $messages[ $key ][0] ), esc_html( $messages[ $key ][1] ) );
+		}
+	}
+}

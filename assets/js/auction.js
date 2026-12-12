@@ -104,6 +104,13 @@
 		this.setText( 'bids_count', String( data.bids_count ) );
 		this.setText( 'result', data.result || '' );
 
+		var pay = this.el.querySelector( '[data-bidfx-pay]' );
+		if ( pay ) {
+			var payUrl = data.user && data.user.pay_url ? data.user.pay_url : '';
+			pay.hidden = ! payUrl;
+			pay.setAttribute( 'href', payUrl || '#' );
+		}
+
 		var next = this.el.querySelector( '[data-bidfx-next]' );
 		if ( next ) {
 			next.hidden = ! data.next_drop;

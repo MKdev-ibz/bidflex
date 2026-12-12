@@ -11,6 +11,8 @@ $bidfx_settings = get_option( 'bidfx_settings', array() );
 
 wp_clear_scheduled_hook( 'bidfx_sweep' );
 wp_unschedule_hook( 'bidfx_close_auction' );
+wp_unschedule_hook( 'bidfx_cron_payment_reminder' );
+wp_unschedule_hook( 'bidfx_cron_payment_expire' );
 
 if ( empty( $bidfx_settings['delete_data'] ) ) {
 	return;

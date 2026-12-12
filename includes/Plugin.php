@@ -44,12 +44,15 @@ final class Plugin {
 		( new Frontend\Assets() )->register_hooks();
 		( new Frontend\Shortcodes() )->register_hooks();
 		( new Frontend\Blocks() )->register_hooks();
+		( new Payments\PaymentService() )->register_hooks();
+		( new Emails\Notifications() )->register_hooks();
 
 		if ( is_admin() ) {
 			( new Admin\SettingsPage() )->register_hooks();
 			( new Admin\AuctionEditor() )->register_hooks();
 			( new Admin\HostMetabox() )->register_hooks();
 			( new Admin\AuctionList() )->register_hooks();
+			( new Admin\PaymentActions() )->register_hooks();
 		}
 
 		/**

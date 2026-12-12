@@ -34,8 +34,17 @@ final class Settings {
 			'terms_url'         => '',
 			'bid_permission'    => 'any',
 			'poll_interval'     => 30,
-			'dutch_interval'    => 10,
-			'delete_data'       => false,
+			'dutch_interval'      => 10,
+			'gateway'             => 'auto',
+			'currency_code'       => 'EUR',
+			'stripe_mode'         => 'test',
+			'stripe_secret_test'  => '',
+			'stripe_secret_live'  => '',
+			'stripe_webhook_test' => '',
+			'stripe_webhook_live' => '',
+			'payment_hours'       => 48,
+			'reminder_hours'      => 12,
+			'delete_data'         => false,
 		);
 	}
 

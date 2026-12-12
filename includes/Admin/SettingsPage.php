@@ -9,6 +9,8 @@ namespace Bidflex\Admin;
 
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\Types\Registry;
+use Bidflex\Payments\PaymentService;
+use Bidflex\Payments\StripeGateway;
 use Bidflex\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -47,6 +49,7 @@ final class SettingsPage {
 				'general'       => __( 'General', 'bidflex' ),
 				'participation' => __( 'Participation', 'bidflex' ),
 				'dutch'         => __( 'Dutch auction', 'bidflex' ),
+				'payments'      => __( 'Payments', 'bidflex' ),
 				'advanced'      => __( 'Advanced', 'bidflex' ),
 			)
 		);
@@ -149,6 +152,43 @@ final class SettingsPage {
 			)
 		);
 
+		// Payments.
+		add_settings_section( 'bidfx_payments', '', array( $this, 'payments_intro' ), 'bidfx-payments' );
+		add_settings_field( 'gateway', __( 'Payment method', 'bidflex' ), array( $this, 'field_gateway' ), 'bidfx-payments', 'bidfx_payments' );
+		add_settings_field(
+			'payment_hours',
+			__( 'Time to pay', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-payments',
+			'bidfx_payments',
+			array(
+				'key'    => 'payment_hours',
+				'type'   => 'number',
+				'value'  => $s['payment_hours'],
+				'min'    => 1,
+				'max'    => 720,
+				'suffix' => __( 'hours', 'bidflex' ),
+				'help'   => __( 'After this time without payment, the auction is marked as “Payment expired” and you decide what to do.', 'bidflex' ),
+			)
+		);
+		add_settings_field(
+			'reminder_hours',
+			__( 'Reminder', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-payments',
+			'bidfx_payments',
+			array(
+				'key'    => 'reminder_hours',
+				'type'   => 'number',
+				'value'  => $s['reminder_hours'],
+				'min'    => 0,
+				'max'    => 168,
+				'suffix' => __( 'hours before the deadline', 'bidflex' ),
+				'help'   => __( '0 = no reminder.', 'bidflex' ),
+			)
+		);
+		add_settings_field( 'stripe', __( 'Stripe', 'bidflex' ), array( $this, 'field_stripe' ), 'bidfx-payments', 'bidfx_payments' );
+
 		// Advanced.
 		add_settings_section( 'bidfx_advanced', '', '__return_false', 'bidfx-advanced' );
 		add_settings_field( 'delete_data', __( 'Uninstall', 'bidflex' ), array( $this, 'field_delete_data' ), 'bidfx-advanced', 'bidfx_advanced' );
@@ -199,6 +239,30 @@ final class SettingsPage {
 
 			case 'dutch':
 				$out['dutch_interval'] = min( 1440, max( 1, absint( $input['dutch_interval'] ?? 10 ) ) );
+				break;
+
+			case 'payments':
+				$gateway        = sanitize_key( $input['gateway'] ?? 'auto' );
+				$out['gateway'] = in_array( $gateway, array( 'auto', 'woocommerce', 'stripe', 'manual' ), true ) ? $gateway : 'auto';
+
+				$out['payment_hours']  = min( 720, max( 1, absint( $input['payment_hours'] ?? 48 ) ) );
+				$out['reminder_hours'] = min( 168, absint( $input['reminder_hours'] ?? 12 ) );
+				$out['stripe_mode']    = 'live' === ( $input['stripe_mode'] ?? '' ) ? 'live' : 'test';
+
+				$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) ( $input['currency_code'] ?? '' ) ) );
+				if ( 3 === strlen( $code ) ) {
+					$out['currency_code'] = $code;
+				}
+
+				// Secrets: an empty field keeps the saved value; "-" deletes it.
+				foreach ( array( 'stripe_secret_test', 'stripe_secret_live', 'stripe_webhook_test', 'stripe_webhook_live' ) as $key ) {
+					$value = trim( sanitize_text_field( (string) ( $input[ $key ] ?? '' ) ) );
+					if ( '-' === $value ) {
+						$out[ $key ] = '';
+					} elseif ( '' !== $value ) {
+						$out[ $key ] = $value;
+					}
+				}
 				break;
 
 			case 'advanced':
@@ -367,6 +431,85 @@ final class SettingsPage {
 			);
 		}
 		echo '</fieldset><p class="description">' . esc_html__( 'Applies to forward and Dutch auctions. Reverse auctions always require the Provider role.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * Intro of the payments tab: which method is in use right now.
+	 */
+	public function payments_intro(): void {
+		$gateway = PaymentService::select();
+		printf(
+			'<p>%1$s <strong>%2$s</strong></p>',
+			esc_html__( 'Payment method used for new winners:', 'bidflex' ),
+			esc_html( $gateway->label() )
+		);
+	}
+
+	/**
+	 * Payment method select.
+	 */
+	public function field_gateway(): void {
+		$value   = (string) Settings::get( 'gateway' );
+		$options = array(
+			'auto'        => __( 'Automatic: WooCommerce if active, otherwise Stripe if configured, otherwise manual', 'bidflex' ),
+			'woocommerce' => __( 'WooCommerce (an order is created for the winner)', 'bidflex' ),
+			'stripe'      => __( 'Stripe (payment page from Stripe, without WooCommerce)', 'bidflex' ),
+			'manual'      => __( 'Manual (you contact the winner and mark the auction as paid)', 'bidflex' ),
+		);
+		echo '<fieldset>';
+		foreach ( $options as $key => $label ) {
+			printf(
+				'<label><input type="radio" name="%1$s[gateway]" value="%2$s" %3$s> %4$s</label><br>',
+				esc_attr( Settings::OPTION ),
+				esc_attr( $key ),
+				checked( $value, $key, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</fieldset><p class="description">' . esc_html__( 'If the chosen method is not available (e.g. WooCommerce is deactivated), the automatic order is used.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * Stripe keys.
+	 */
+	public function field_stripe(): void {
+		$s = Settings::all();
+		$o = Settings::OPTION;
+		?>
+		<p>
+			<label><input type="radio" name="<?php echo esc_attr( $o ); ?>[stripe_mode]" value="test" <?php checked( $s['stripe_mode'], 'test' ); ?>> <?php esc_html_e( 'Test mode', 'bidflex' ); ?></label>
+			&nbsp;
+			<label><input type="radio" name="<?php echo esc_attr( $o ); ?>[stripe_mode]" value="live" <?php checked( $s['stripe_mode'], 'live' ); ?>> <?php esc_html_e( 'Live mode', 'bidflex' ); ?></label>
+		</p>
+		<p>
+			<label><?php esc_html_e( 'Currency (ISO code)', 'bidflex' ); ?>
+				<input type="text" class="small-text" maxlength="3" name="<?php echo esc_attr( $o ); ?>[currency_code]" value="<?php echo esc_attr( $s['currency_code'] ); ?>">
+			</label>
+		</p>
+		<?php
+		$fields = array(
+			'stripe_secret_test'  => __( 'Test secret key (sk_test_…)', 'bidflex' ),
+			'stripe_webhook_test' => __( 'Test webhook signing secret (whsec_…)', 'bidflex' ),
+			'stripe_secret_live'  => __( 'Live secret key (sk_live_…)', 'bidflex' ),
+			'stripe_webhook_live' => __( 'Live webhook signing secret (whsec_…)', 'bidflex' ),
+		);
+		foreach ( $fields as $key => $label ) {
+			$saved = '' !== (string) $s[ $key ];
+			printf(
+				'<p><label>%1$s<br><input type="password" autocomplete="off" class="regular-text" name="%2$s[%3$s]" value="" placeholder="%4$s"></label></p>',
+				esc_html( $label ),
+				esc_attr( $o ),
+				esc_attr( $key ),
+				esc_attr( $saved ? __( 'Saved (leave empty to keep it, type - to delete it)', 'bidflex' ) : '' )
+			);
+		}
+		?>
+		<p class="description">
+			<?php esc_html_e( 'In the Stripe dashboard, create a webhook endpoint with this URL and the events checkout.session.completed and checkout.session.async_payment_succeeded:', 'bidflex' ); ?>
+			<br><code><?php echo esc_html( StripeGateway::webhook_url() ); ?></code>
+		</p>
+		<p class="description"><?php esc_html_e( 'Without the webhook, payments are still confirmed when the winner returns to your site after paying, but the webhook is more reliable.', 'bidflex' ); ?></p>
+		<?php
 	}
 
 	/**

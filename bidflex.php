@@ -42,3 +42,13 @@ register_activation_hook( __FILE__, array( 'Bidflex\\Install', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'Bidflex\\Install', 'deactivate' ) );
 
 add_action( 'plugins_loaded', array( 'Bidflex\\Plugin', 'instance' ) );
+
+// Compatible with WooCommerce High-Performance Order Storage (only CRUD methods are used).
+add_action(
+	'before_woocommerce_init',
+	static function () {
+		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		}
+	}
+);

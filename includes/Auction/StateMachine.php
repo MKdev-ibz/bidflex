@@ -35,7 +35,7 @@ final class StateMachine {
 		self::SCHEDULED        => array( self::DRAFT, self::ACTIVE, self::CANCELLED ),
 		self::ACTIVE           => array( self::SCHEDULED, self::DRAFT, self::AWAITING_PAYMENT, self::PENDING_CHOICE, self::UNSOLD, self::CANCELLED ),
 		self::AWAITING_PAYMENT => array( self::PAID, self::PAYMENT_EXPIRED, self::CANCELLED ),
-		self::PAYMENT_EXPIRED  => array( self::AWAITING_PAYMENT, self::UNSOLD, self::CANCELLED ),
+		self::PAYMENT_EXPIRED  => array( self::AWAITING_PAYMENT, self::PAID, self::UNSOLD, self::CANCELLED ),
 		self::PENDING_CHOICE   => array( self::AWARDED, self::UNSOLD, self::CANCELLED ),
 		self::PAID             => array(),
 		self::AWARDED          => array(),

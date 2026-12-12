@@ -123,5 +123,8 @@ $bidfx_uid     = 'bidfx-' . $bidfx_auction->id();
 
 	<div class="bidfx-auction__result" data-bidfx-section="ended" <?php echo 'ended' === $bidfx_phase ? '' : 'hidden'; ?>>
 		<p data-bidfx-field="result"><?php echo esc_html( $bidfx_data['result'] ); ?></p>
+		<p>
+			<a class="bidfx-auction__button wp-element-button" data-bidfx-pay href="<?php echo esc_url( $bidfx_user['pay_url'] ? $bidfx_user['pay_url'] : '#' ); ?>" <?php echo $bidfx_user['pay_url'] ? '' : 'hidden'; ?>><?php esc_html_e( 'Pay now', 'bidflex' ); ?></a>
+		</p>
 	</div>
 </section>

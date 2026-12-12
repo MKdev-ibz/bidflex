@@ -1,0 +1,263 @@
+<?php
+/**
+ * Emails sent along the auction lifecycle.
+ *
+ * @package Bidflex
+ */
+
+namespace Bidflex\Emails;
+
+use Bidflex\Auction\Auction;
+use Bidflex\Auction\StateMachine;
+use Bidflex\Dates;
+use Bidflex\Money;
+use Bidflex\Payments\PaymentService;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Minimal set needed by the payment flow. Phase 6 adds the rest and the settings.
+ */
+final class Notifications {
+
+	/**
+	 * Hooks.
+	 */
+	public function register_hooks(): void {
+		add_action( 'bidfx_payment_started', array( $this, 'payment_started' ) );
+		add_action( 'bidfx_payment_reminder_due', array( $this, 'payment_reminder' ) );
+		add_action( 'bidfx_payment_expired', array( $this, 'payment_expired' ) );
+		add_action( 'bidfx_payment_completed', array( $this, 'payment_completed' ) );
+		add_action( 'bidfx_auction_closed', array( $this, 'closed_without_payment' ), 20, 2 );
+	}
+
+	/**
+	 * Winner: "you won" with the payment link. Admin: auction finished.
+	 *
+	 * @param int $auction_id Auction ID.
+	 */
+	public function payment_started( $auction_id ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction ) {
+			return;
+		}
+		$title  = $this->title( $auction );
+		$amount = Money::format( (int) $auction->meta( 'payment_amount' ) );
+		$due    = Dates::format( (int) $auction->meta( 'payment_due' ) );
+		$link   = PaymentService::pay_url( $auction );
+		$winner = $this->winner( $auction );
+
+		if ( $winner ) {
+			$paragraphs = array(
+				sprintf(
+					/* translators: 1: user name, 2: auctioned item, 3: final price. */
+					__( 'Hello %1$s, congratulations! You won the auction for “%2$s” for %3$s.', 'bidflex' ),
+					$winner->display_name,
+					$title,
+					Money::format( $auction->amount( 'final_price' ) )
+				),
+			);
+			if ( '' !== $link ) {
+				$paragraphs[] = sprintf(
+					/* translators: 1: amount, 2: deadline. */
+					__( 'Please pay %1$s before %2$s. After that date the auction may be offered to someone else.', 'bidflex' ),
+					$amount,
+					$due
+				);
+				$paragraphs[] = __( 'You will need to log in with the account you used to bid.', 'bidflex' );
+			} else {
+				$paragraphs[] = __( 'We will contact you shortly to arrange the payment.', 'bidflex' );
+			}
+			Mailer::send(
+				$winner->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'You won the auction: %s', 'bidflex' ), $title ),
+				$paragraphs,
+				$link,
+				__( 'Pay now', 'bidflex' )
+			);
+		}
+
+		$this->to_admin(
+			$auction,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Auction won: %s', 'bidflex' ), $title ),
+			array(
+				sprintf(
+					/* translators: 1: auctioned item, 2: winner, 3: price. */
+					__( 'The auction for “%1$s” was won by %2$s for %3$s.', 'bidflex' ),
+					$title,
+					$winner ? $winner->display_name . ' (' . $winner->user_email . ')' : '—',
+					Money::format( $auction->amount( 'final_price' ) )
+				),
+				sprintf(
+					/* translators: 1: payment method, 2: deadline. */
+					__( 'Payment method: %1$s. Deadline: %2$s.', 'bidflex' ),
+					PaymentService::gateway_for( $auction )->label(),
+					$due
+				),
+			)
+		);
+	}
+
+	/**
+	 * Winner: payment reminder.
+	 *
+	 * @param int $auction_id Auction ID.
+	 */
+	public function payment_reminder( $auction_id ): void {
+		$auction = Auction::get( (int) $auction_id );
+		$winner  = $auction ? $this->winner( $auction ) : null;
+		if ( ! $auction || ! $winner ) {
+			return;
+		}
+		$title = $this->title( $auction );
+		Mailer::send(
+			$winner->user_email,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Reminder: payment pending for %s', 'bidflex' ), $title ),
+			array(
+				sprintf(
+					/* translators: 1: auctioned item, 2: amount, 3: deadline. */
+					__( 'The payment for “%1$s” (%2$s) is still pending. The deadline is %3$s.', 'bidflex' ),
+					$title,
+					Money::format( (int) $auction->meta( 'payment_amount' ) ),
+					Dates::format( (int) $auction->meta( 'payment_due' ) )
+				),
+			),
+			PaymentService::pay_url( $auction ),
+			__( 'Pay now', 'bidflex' )
+		);
+	}
+
+	/**
+	 * Winner and admin: the deadline expired.
+	 *
+	 * @param int $auction_id Auction ID.
+	 */
+	public function payment_expired( $auction_id ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction ) {
+			return;
+		}
+		$title  = $this->title( $auction );
+		$winner = $this->winner( $auction );
+		if ( $winner ) {
+			Mailer::send(
+				$winner->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'Payment deadline expired: %s', 'bidflex' ), $title ),
+				array(
+					/* translators: %s: auctioned item. */
+					sprintf( __( 'The deadline to pay for “%s” has expired. If you think this is a mistake, please contact us.', 'bidflex' ), $title ),
+				)
+			);
+		}
+		$this->to_admin(
+			$auction,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Payment not received: %s', 'bidflex' ), $title ),
+			array(
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'The winner of “%s” did not pay in time. You can give them a new deadline, relaunch the auction or close it from the auction screen.', 'bidflex' ), $title ),
+			)
+		);
+	}
+
+	/**
+	 * Winner and admin: payment received.
+	 *
+	 * @param int $auction_id Auction ID.
+	 */
+	public function payment_completed( $auction_id ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction ) {
+			return;
+		}
+		$title  = $this->title( $auction );
+		$amount = Money::format( (int) $auction->meta( 'payment_amount' ) );
+		$winner = $this->winner( $auction );
+		if ( $winner ) {
+			Mailer::send(
+				$winner->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'Payment received: %s', 'bidflex' ), $title ),
+				array(
+					/* translators: 1: amount, 2: auctioned item. */
+					sprintf( __( 'We have received your payment of %1$s for “%2$s”. Thank you!', 'bidflex' ), $amount, $title ),
+				)
+			);
+		}
+		$this->to_admin(
+			$auction,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Payment received: %s', 'bidflex' ), $title ),
+			array(
+				/* translators: 1: amount, 2: auctioned item. */
+				sprintf( __( 'The winner has paid %1$s for “%2$s”.', 'bidflex' ), $amount, $title ),
+			)
+		);
+	}
+
+	/**
+	 * Admin: auction finished without a payment (unsold or pending choice).
+	 *
+	 * @param int    $auction_id Auction ID.
+	 * @param string $state      New state.
+	 */
+	public function closed_without_payment( $auction_id, $state ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction || ! in_array( $state, array( StateMachine::UNSOLD, StateMachine::PENDING_CHOICE ), true ) ) {
+			return;
+		}
+		$title = $this->title( $auction );
+		$text  = StateMachine::PENDING_CHOICE === $state
+			/* translators: %s: auctioned item. */
+			? sprintf( __( 'The reverse auction for “%s” has ended. Choose the winning offer from the auction screen.', 'bidflex' ), $title )
+			/* translators: %s: auctioned item. */
+			: sprintf( __( 'The auction for “%s” ended without a buyer.', 'bidflex' ), $title );
+
+		$this->to_admin(
+			$auction,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Auction ended: %s', 'bidflex' ), $title ),
+			array( $text )
+		);
+	}
+
+	/**
+	 * Sends an email to the site admin with a link to the auction.
+	 *
+	 * @param Auction  $auction    Auction.
+	 * @param string   $subject    Subject.
+	 * @param string[] $paragraphs Paragraphs.
+	 */
+	private function to_admin( Auction $auction, string $subject, array $paragraphs ): void {
+		Mailer::send(
+			(string) get_option( 'admin_email' ),
+			$subject,
+			$paragraphs,
+			admin_url( 'post.php?post=' . $auction->id() . '&action=edit' ),
+			__( 'View auction', 'bidflex' )
+		);
+	}
+
+	/**
+	 * Title of the auctioned post.
+	 *
+	 * @param Auction $auction Auction.
+	 */
+	private function title( Auction $auction ): string {
+		return wp_specialchars_decode( get_the_title( $auction->host_id() ), ENT_QUOTES );
+	}
+
+	/**
+	 * Winner user.
+	 *
+	 * @param Auction $auction Auction.
+	 */
+	private function winner( Auction $auction ): ?\WP_User {
+		$user = get_userdata( (int) $auction->meta( 'winner_user_id' ) );
+		return $user instanceof \WP_User ? $user : null;
+	}
+}

@@ -12,7 +12,9 @@ use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
 use Bidflex\Bids\BidRepository;
 use Bidflex\Bids\Permissions;
+use Bidflex\Dates;
 use Bidflex\Money;
+use Bidflex\Payments\PaymentService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -100,6 +102,9 @@ final class AuctionView {
 			$data['result'] = self::result_message( $auction, $data['user']['is_winner'] );
 		}
 
+		// Only the winner gets the payment link.
+		$data['user']['pay_url'] = $data['user']['is_winner'] ? PaymentService::pay_url( $auction ) : '';
+
 		/**
 		 * Filters the public data of an auction.
 		 *
@@ -147,7 +152,31 @@ final class AuctionView {
 	private static function result_message( Auction $auction, bool $is_winner ): string {
 		$final = $auction->amount( 'final_price' );
 
-		switch ( $auction->state() ) {
+		$state = $auction->state();
+
+		if ( $is_winner ) {
+			if ( StateMachine::PAID === $state ) {
+				return __( 'Payment received. Thank you!', 'bidflex' );
+			}
+			if ( StateMachine::AWAITING_PAYMENT === $state ) {
+				if ( '' !== PaymentService::pay_url( $auction ) ) {
+					return sprintf(
+						/* translators: 1: final price, 2: amount to pay, 3: deadline. */
+						__( 'You won this auction for %1$s. Please pay %2$s before %3$s.', 'bidflex' ),
+						Money::format( $final ),
+						Money::format( (int) $auction->meta( 'payment_amount' ) ),
+						Dates::format( (int) $auction->meta( 'payment_due' ) )
+					);
+				}
+				return sprintf(
+					/* translators: %s: final price. */
+					__( 'You won this auction for %s. We will contact you to arrange the payment.', 'bidflex' ),
+					Money::format( $final )
+				);
+			}
+		}
+
+		switch ( $state ) {
 			case StateMachine::AWAITING_PAYMENT:
 			case StateMachine::PAID:
 			case StateMachine::PAYMENT_EXPIRED:
@@ -155,7 +184,7 @@ final class AuctionView {
 				if ( $is_winner ) {
 					return sprintf(
 						/* translators: %s: final price. */
-						__( 'You won this auction for %s. You will receive an email with the next steps.', 'bidflex' ),
+						__( 'You won this auction for %s.', 'bidflex' ),
 						Money::format( $final )
 					);
 				}

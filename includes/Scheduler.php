@@ -107,7 +107,13 @@ final class Scheduler {
 			self::close( $auction );
 		}
 
-		return $auction->fresh() ?? $auction;
+		$auction = $auction->fresh() ?? $auction;
+
+		if ( StateMachine::AWAITING_PAYMENT === $auction->state() ) {
+			$auction = Payments\PaymentService::maybe_expire( $auction );
+		}
+
+		return $auction;
 	}
 
 	/**
@@ -234,6 +240,19 @@ final class Scheduler {
 						),
 						array(
 							'key'     => '_bidfx_end',
+							'value'   => $now,
+							'compare' => '<=',
+							'type'    => 'NUMERIC',
+						),
+					),
+					array(
+						'relation' => 'AND',
+						array(
+							'key'   => StateMachine::META_KEY,
+							'value' => StateMachine::AWAITING_PAYMENT,
+						),
+						array(
+							'key'     => '_bidfx_payment_due',
 							'value'   => $now,
 							'compare' => '<=',
 							'type'    => 'NUMERIC',
