@@ -40,6 +40,10 @@ final class Plugin {
 
 		( new Auction\PostType() )->register_hooks();
 		( new Scheduler() )->register_hooks();
+		( new Rest\Routes() )->register_hooks();
+		( new Frontend\Assets() )->register_hooks();
+		( new Frontend\Shortcodes() )->register_hooks();
+		( new Frontend\Blocks() )->register_hooks();
 
 		if ( is_admin() ) {
 			( new Admin\SettingsPage() )->register_hooks();

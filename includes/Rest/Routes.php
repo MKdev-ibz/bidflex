@@ -1,0 +1,174 @@
+<?php
+/**
+ * REST API: bidfx/v1.
+ *
+ * @package Bidflex
+ */
+
+namespace Bidflex\Rest;
+
+use Bidflex\Auction\Auction;
+use Bidflex\Bids\BidService;
+use Bidflex\Frontend\AuctionView;
+use Bidflex\Money;
+use Bidflex\Scheduler;
+use Bidflex\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Live state of an auction and bidding actions.
+ */
+final class Routes {
+
+	const NAMESPACE = 'bidfx/v1';
+
+	/**
+	 * Hooks.
+	 */
+	public function register_hooks(): void {
+		add_action( 'rest_api_init', array( $this, 'register' ) );
+	}
+
+	/**
+	 * Routes.
+	 */
+	public function register(): void {
+		register_rest_route(
+			self::NAMESPACE,
+			'/auctions/(?P<id>\d+)',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_auction' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'id' => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/auctions/(?P<id>\d+)/accept',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'accept' ),
+				'permission_callback' => array( $this, 'require_login' ),
+				'args'                => array(
+					'id'         => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'seen_price' => array(
+						'type'     => 'integer',
+						'minimum'  => 0,
+						'required' => true,
+					),
+					'terms'      => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
+
+		/**
+		 * Lets add-ons register more routes in the bidfx/v1 namespace.
+		 *
+		 * @param Routes $routes This object.
+		 */
+		do_action( 'bidfx_rest_routes', $this );
+	}
+
+	/**
+	 * Logged-in users only.
+	 *
+	 * @return true|\WP_Error
+	 */
+	public function require_login() {
+		if ( is_user_logged_in() ) {
+			return true;
+		}
+		return new \WP_Error( 'bidfx_login', __( 'Please log in to take part.', 'bidflex' ), array( 'status' => 401 ) );
+	}
+
+	/**
+	 * Loads a visible auction or returns a 404.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return Auction|\WP_Error
+	 */
+	private function load( \WP_REST_Request $request ) {
+		$auction = Auction::get( (int) $request['id'] );
+		if ( ! $auction || ! AuctionView::is_visible( $auction ) ) {
+			return new \WP_Error( 'bidfx_not_found', __( 'Auction not found.', 'bidflex' ), array( 'status' => 404 ) );
+		}
+		return Scheduler::refresh( $auction );
+	}
+
+	/**
+	 * GET /auctions/{id}.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function get_auction( \WP_REST_Request $request ) {
+		$auction = $this->load( $request );
+		if ( is_wp_error( $auction ) ) {
+			return $auction;
+		}
+		return $this->no_cache( rest_ensure_response( AuctionView::data( $auction, get_current_user_id() ) ) );
+	}
+
+	/**
+	 * POST /auctions/{id}/accept (Dutch).
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function accept( \WP_REST_Request $request ) {
+		$auction = $this->load( $request );
+		if ( is_wp_error( $auction ) ) {
+			return $auction;
+		}
+
+		if ( '' !== (string) Settings::get( 'terms_url' ) && ! $request['terms'] ) {
+			return new \WP_Error( 'bidfx_terms', __( 'Please accept the auction terms.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+
+		$user_id = get_current_user_id();
+		$result  = BidService::accept_dutch( $auction, $user_id, (int) $request['seen_price'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		$auction = $auction->fresh() ?? $auction;
+
+		return $this->no_cache(
+			rest_ensure_response(
+				array(
+					'success' => true,
+					'message' => sprintf(
+						/* translators: %s: price. */
+						__( 'Done! It is yours for %s. You will receive an email with the next steps.', 'bidflex' ),
+						Money::format( $result['price'] )
+					),
+					'auction' => AuctionView::data( $auction, $user_id ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * Live data must never be cached.
+	 *
+	 * @param \WP_REST_Response $response Response.
+	 */
+	private function no_cache( \WP_REST_Response $response ): \WP_REST_Response {
+		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+		return $response;
+	}
+}

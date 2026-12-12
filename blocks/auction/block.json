@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "bidflex/auction",
+	"version": "0.1.0",
+	"title": "Single auction",
+	"category": "widgets",
+	"icon": "hammer",
+	"description": "One auction, chosen by its ID.",
+	"keywords": [ "auction", "bid", "bidflex" ],
+	"textdomain": "bidflex",
+	"attributes": {
+		"auctionId": { "type": "number", "default": 0 }
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": { "margin": true, "padding": true }
+	},
+	"editorScript": "bidfx-blocks-editor",
+	"render": "file:./render.php"
+}

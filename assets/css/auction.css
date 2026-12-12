@@ -1,0 +1,106 @@
+/*
+ * Bidflex auction card. Neutral on purpose: it inherits the theme fonts and colours.
+ * Customise it with these variables, e.g. .bidfx-auction { --bidfx-accent: #0a7; }
+ */
+.bidfx-auctions {
+	display: grid;
+	gap: 1.5rem;
+}
+
+.bidfx-auction {
+	--bidfx-accent: currentColor;
+	--bidfx-border: rgba(127, 127, 127, 0.35);
+	--bidfx-muted: rgba(127, 127, 127, 0.1);
+	--bidfx-error: #b32d2e;
+	--bidfx-radius: 8px;
+	border: 1px solid var(--bidfx-border);
+	border-radius: var(--bidfx-radius);
+	padding: 1.25rem 1.5rem;
+}
+
+.bidfx-auction [hidden] {
+	display: none !important;
+}
+
+.bidfx-auction > * + * {
+	margin-block-start: 1rem;
+}
+
+.bidfx-auction p {
+	margin: 0;
+}
+
+.bidfx-auction__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+}
+
+.bidfx-auction__title {
+	margin: 0;
+	font-size: 1.1em;
+}
+
+.bidfx-auction__item-date,
+.bidfx-auction__timer-date,
+.bidfx-auction__initial,
+.bidfx-auction__count,
+.bidfx-auction__label {
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.bidfx-auction__timer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.75rem;
+	padding: 0.75rem 1rem;
+	border-radius: calc(var(--bidfx-radius) - 2px);
+	background: var(--bidfx-muted);
+}
+
+.bidfx-auction__timer-label {
+	font-weight: 600;
+}
+
+.bidfx-countdown {
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	font-size: 1.25em;
+}
+
+.bidfx-auction__next .bidfx-countdown {
+	font-size: 1em;
+}
+
+.bidfx-auction__price {
+	font-size: 2em;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--bidfx-accent);
+	font-variant-numeric: tabular-nums;
+}
+
+.bidfx-auction__button {
+	cursor: pointer;
+}
+
+.bidfx-auction__button:disabled {
+	cursor: progress;
+	opacity: 0.6;
+}
+
+.bidfx-auction__message:empty {
+	display: none;
+}
+
+.bidfx-auction__message.is-error {
+	color: var(--bidfx-error);
+}
+
+.bidfx-auction__result {
+	font-weight: 600;
+}

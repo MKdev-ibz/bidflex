@@ -33,7 +33,7 @@ final class Settings {
 			'decimal_sep'       => ',',
 			'terms_url'         => '',
 			'bid_permission'    => 'any',
-			'poll_interval'     => 5,
+			'poll_interval'     => 30,
 			'dutch_interval'    => 10,
 			'delete_data'       => false,
 		);
