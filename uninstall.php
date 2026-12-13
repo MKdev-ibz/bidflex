@@ -13,6 +13,7 @@ wp_clear_scheduled_hook( 'bidfx_sweep' );
 wp_unschedule_hook( 'bidfx_close_auction' );
 wp_unschedule_hook( 'bidfx_cron_payment_reminder' );
 wp_unschedule_hook( 'bidfx_cron_payment_expire' );
+wp_unschedule_hook( 'bidfx_ending_soon' );
 
 if ( empty( $bidfx_settings['delete_data'] ) ) {
 	return;
@@ -46,3 +47,4 @@ if ( $bidfx_admin ) {
 
 delete_option( 'bidfx_settings' );
 delete_option( 'bidfx_db_version' );
+delete_option( 'bidfx_rewrite' );

@@ -53,7 +53,12 @@ final class PaymentActions {
 			StateMachine::UNSOLD           => array( 'relaunch' ),
 			StateMachine::CANCELLED        => array( 'relaunch' ),
 		);
-		return array_intersect_key( $labels, array_flip( $by_state[ $auction->state() ] ?? array() ) );
+		$actions = $by_state[ $auction->state() ] ?? array();
+		// Without the winner's account there is nobody to give a new deadline to.
+		if ( ! get_userdata( (int) $auction->meta( 'winner_user_id' ) ) ) {
+			$actions = array_diff( $actions, array( 'resend', 'reopen' ) );
+		}
+		return array_intersect_key( $labels, array_flip( $actions ) );
 	}
 
 	/**
@@ -89,6 +94,10 @@ final class PaymentActions {
 			echo '</ul>';
 		}
 
+		if ( StateMachine::PAYMENT_EXPIRED === $auction->state() && 'winner_deleted' === $auction->meta( 'expired_reason' ) ) {
+			echo '<p class="description">' . esc_html__( 'The winner deleted their account before paying.', 'bidflex' ) . '</p>';
+		}
+
 		foreach ( $this->actions( $auction ) as $action => $label ) {
 			$url = wp_nonce_url(
 				admin_url( 'admin-post.php?action=' . self::ACTION . '&do=' . $action . '&auction=' . $auction->id() ),
@@ -121,8 +130,12 @@ final class PaymentActions {
 				PaymentService::mark_paid( $id, 'manual:' . get_current_user_id() );
 				break;
 			case 'resend':
+				// Sent on request even if the "You won" email is turned off in the settings.
+				$force = static fn( $enabled, $email ) => 'won' === $email ? true : $enabled;
+				add_filter( 'bidfx_email_enabled', $force, 10, 2 );
 				/** This action is documented in includes/Payments/PaymentService.php */
 				do_action( 'bidfx_payment_started', $id );
+				remove_filter( 'bidfx_email_enabled', $force, 10 );
 				break;
 			case 'reopen':
 				$result = PaymentService::reopen( $auction ) ? 'done' : 'invalid';

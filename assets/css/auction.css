@@ -104,3 +104,172 @@
 .bidfx-auction__result {
 	font-weight: 600;
 }
+
+/* A link with padding: as a block it does not overlap the text above. */
+.bidfx-auction__result [data-bidfx-pay]:not([hidden]) {
+	display: inline-block;
+	margin-top: 0.25em;
+	text-decoration: none;
+}
+
+/* Forward auction: reserve, position, bid form and history. */
+.bidfx-auction__reserve,
+.bidfx-auction__min {
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.bidfx-auction__you {
+	font-weight: 600;
+}
+
+.bidfx-auction__you.is-outbid {
+	color: var(--bidfx-error);
+}
+
+.bidfx-auction__form {
+	display: grid;
+	gap: 0.4rem;
+}
+
+.bidfx-auction__field-label {
+	font-weight: 600;
+}
+
+.bidfx-auction__field {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* Fields: themes that do not style loose inputs still get a usable size. */
+.bidfx-auction__input,
+.bidfx-auction__note {
+	box-sizing: border-box;
+	font: inherit;
+	color: inherit;
+	padding: 0.55em 0.75em;
+	border: 1px solid rgba(127, 127, 127, 0.6);
+	border-radius: calc(var(--bidfx-radius) - 4px);
+	background: transparent;
+}
+
+.bidfx-auction__input {
+	flex: 1 1 8rem;
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.bidfx-auction__history-title {
+	margin: 0 0 0.5rem;
+	font-size: 1em;
+}
+
+.bidfx-auction__history-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	max-height: 16rem;
+	overflow-y: auto;
+}
+
+.bidfx-auction__history-list li {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0 1rem;
+	padding: 0.4rem 0;
+	border-top: 1px solid var(--bidfx-border);
+}
+
+.bidfx-auction__history-list li:first-child {
+	border-top: 0;
+}
+
+.bidfx-auction__history-list li.is-you {
+	font-weight: 600;
+}
+
+.bidfx-history__amount {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.bidfx-history__time {
+	grid-column: 1 / -1;
+	font-size: 0.85em;
+	opacity: 0.7;
+}
+
+.bidfx-auction__note {
+	width: 100%;
+	resize: vertical;
+}
+
+/* My auctions. */
+.bidfx-my__group + .bidfx-my__group {
+	margin-block-start: 2rem;
+}
+
+.bidfx-my__title {
+	margin: 0 0 0.75rem;
+	font-size: 1.1em;
+}
+
+.bidfx-my__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 0.75rem;
+}
+
+.bidfx-my__item {
+	border: 1px solid rgba(127, 127, 127, 0.35);
+	border-radius: 8px;
+	padding: 1rem 1.25rem;
+	display: grid;
+	gap: 0.5rem;
+}
+
+.bidfx-my__item p {
+	margin: 0;
+}
+
+.bidfx-my__item .wp-element-button {
+	display: inline-block;
+	margin-block-start: 0.25rem;
+}
+
+.bidfx-my__name {
+	font-weight: 600;
+}
+
+.bidfx-my__type {
+	margin-inline-start: 0.5rem;
+	font-weight: 400;
+	font-size: 0.85em;
+	opacity: 0.75;
+}
+
+.bidfx-my__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.5rem;
+	margin: 0;
+	font-size: 0.9em;
+}
+
+.bidfx-my__facts dt {
+	display: inline;
+	opacity: 0.75;
+}
+
+.bidfx-my__facts dt::after {
+	content: ":";
+}
+
+.bidfx-my__facts dd {
+	display: inline;
+	margin: 0 0 0 0.25rem;
+	font-variant-numeric: tabular-nums;
+}

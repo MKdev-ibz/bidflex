@@ -21,9 +21,15 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Scheduler {
 
-	const CLOSE_HOOK = 'bidfx_close_auction';
-	const SWEEP_HOOK = 'bidfx_sweep';
-	const SCHEDULE   = 'bidfx_five_minutes';
+	const CLOSE_HOOK  = 'bidfx_close_auction';
+	const ENDING_HOOK = 'bidfx_ending_soon';
+	const SWEEP_HOOK  = 'bidfx_sweep';
+	const SCHEDULE    = 'bidfx_five_minutes';
+
+	/**
+	 * States in which an auction keeps a winner (kept when its post is deleted).
+	 */
+	const WITH_WINNER = array( StateMachine::AWAITING_PAYMENT, StateMachine::PAID, StateMachine::PAYMENT_EXPIRED, StateMachine::AWARDED );
 
 	/**
 	 * Hooks.
@@ -35,6 +41,8 @@ final class Scheduler {
 		add_action( self::CLOSE_HOOK, array( self::class, 'refresh_id' ) );
 		add_action( 'before_delete_post', array( $this, 'on_delete' ), 10, 2 );
 		add_action( 'wp_trash_post', array( $this, 'on_trash' ) );
+		add_action( 'untrashed_post', array( $this, 'on_untrash' ) );
+		add_filter( 'wp_untrash_post_status', array( $this, 'untrash_status' ), 10, 3 );
 	}
 
 	/**
@@ -67,8 +75,17 @@ final class Scheduler {
 	 */
 	public static function schedule_close( Auction $auction ): void {
 		wp_clear_scheduled_hook( self::CLOSE_HOOK, array( $auction->id() ) );
-		if ( in_array( $auction->state(), array( StateMachine::SCHEDULED, StateMachine::ACTIVE ), true ) && $auction->end() > time() ) {
-			wp_schedule_single_event( $auction->end(), self::CLOSE_HOOK, array( $auction->id() ) );
+		wp_clear_scheduled_hook( self::ENDING_HOOK, array( $auction->id() ) );
+		if ( ! in_array( $auction->state(), array( StateMachine::SCHEDULED, StateMachine::ACTIVE ), true ) || $auction->end() <= time() ) {
+			return;
+		}
+		wp_schedule_single_event( $auction->end(), self::CLOSE_HOOK, array( $auction->id() ) );
+
+		// "Ends soon" email (not for Dutch auctions: nobody has bid until someone wins).
+		$minutes = (int) Settings::get( 'ending_soon_minutes' );
+		$when    = $auction->end() - $minutes * MINUTE_IN_SECONDS;
+		if ( $minutes > 0 && 'dutch' !== $auction->type() && $when > time() && ! $auction->meta( 'ending_soon_sent' ) ) {
+			wp_schedule_single_event( $when, self::ENDING_HOOK, array( $auction->id() ) );
 		}
 	}
 
@@ -274,9 +291,23 @@ final class Scheduler {
 	 * @param \WP_Post $post    Post.
 	 */
 	public function on_delete( $post_id, $post ): void {
-		if ( $post instanceof \WP_Post && Auction::POST_TYPE === $post->post_type ) {
+		if ( ! $post instanceof \WP_Post ) {
+			return;
+		}
+		if ( Auction::POST_TYPE === $post->post_type ) {
 			wp_clear_scheduled_hook( self::CLOSE_HOOK, array( (int) $post_id ) );
+			wp_clear_scheduled_hook( self::ENDING_HOOK, array( (int) $post_id ) );
 			BidRepository::delete_for_auction( (int) $post_id );
+			return;
+		}
+
+		// A post with auctions is deleted: its auctions go too, except those with
+		// a winner (pending payment, paid, awarded…), which are kept as a record.
+		foreach ( self::children( (int) $post_id ) as $child ) {
+			$state = (string) get_post_meta( $child, StateMachine::META_KEY, true );
+			if ( ! in_array( $state, self::WITH_WINNER, true ) ) {
+				wp_delete_post( $child, true );
+			}
 		}
 	}
 
@@ -286,8 +317,81 @@ final class Scheduler {
 	 * @param int $post_id Post ID.
 	 */
 	public function on_trash( $post_id ): void {
-		if ( Auction::POST_TYPE === get_post_type( (int) $post_id ) ) {
-			wp_clear_scheduled_hook( self::CLOSE_HOOK, array( (int) $post_id ) );
+		$post_id = (int) $post_id;
+		if ( Auction::POST_TYPE === get_post_type( $post_id ) ) {
+			wp_clear_scheduled_hook( self::CLOSE_HOOK, array( $post_id ) );
+			wp_clear_scheduled_hook( self::ENDING_HOOK, array( $post_id ) );
+			return;
 		}
+
+		// A post with auctions goes to the trash: its auctions go with it
+		// (and come back if it is restored).
+		foreach ( self::children( $post_id ) as $child ) {
+			if ( 'trash' !== get_post_status( $child ) ) {
+				update_post_meta( $child, '_bidfx_trashed_with_host', 1 );
+				wp_trash_post( $child );
+			}
+		}
+	}
+
+	/**
+	 * Restores the auctions trashed together with their post, and re-schedules a restored auction.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	public function on_untrash( $post_id ): void {
+		$post_id = (int) $post_id;
+		if ( Auction::POST_TYPE === get_post_type( $post_id ) ) {
+			delete_post_meta( $post_id, '_bidfx_trashed_with_host' );
+			$auction = Auction::get( $post_id );
+			if ( $auction ) {
+				self::schedule_close( $auction );
+				self::refresh( $auction );
+			}
+			return;
+		}
+
+		foreach ( self::children( $post_id, 'trash' ) as $child ) {
+			if ( get_post_meta( $child, '_bidfx_trashed_with_host', true ) ) {
+				wp_untrash_post( $child );
+			}
+		}
+	}
+
+	/**
+	 * A restored auction gets back the status it had (WordPress would make it a draft).
+	 *
+	 * @param string $new_status      Status WordPress will use.
+	 * @param int    $post_id         Post ID.
+	 * @param string $previous_status Status before trashing.
+	 */
+	public function untrash_status( $new_status, $post_id, $previous_status ) {
+		return Auction::POST_TYPE === get_post_type( (int) $post_id ) && $previous_status ? $previous_status : $new_status;
+	}
+
+	/**
+	 * IDs of the auctions attached to a post.
+	 *
+	 * @param int    $host_id Host post ID.
+	 * @param string $status  Post status ('any' = every status but trash).
+	 * @return int[]
+	 */
+	private static function children( int $host_id, string $status = 'any' ): array {
+		if ( $host_id <= 0 ) {
+			return array();
+		}
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => Auction::POST_TYPE,
+					'post_parent'    => $host_id,
+					'post_status'    => $status,
+					'fields'         => 'ids',
+					'posts_per_page' => -1,
+					'no_found_rows'  => true,
+				)
+			)
+		);
 	}
 }

@@ -8,7 +8,9 @@
 namespace Bidflex\Rest;
 
 use Bidflex\Auction\Auction;
+use Bidflex\Bids\BidRepository;
 use Bidflex\Bids\BidService;
+use Bidflex\Bids\Permissions;
 use Bidflex\Frontend\AuctionView;
 use Bidflex\Money;
 use Bidflex\Scheduler;
@@ -194,7 +196,7 @@ final class Routes {
 	}
 
 	/**
-	 * POST /auctions/{id}/bids (forward).
+	 * POST /auctions/{id}/bids (forward bids, reverse and open offers).
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -215,8 +217,8 @@ final class Routes {
 		}
 
 		$user_id = get_current_user_id();
-		$reverse = 'reverse' === $auction->type();
-		$result  = $reverse
+		$type    = $auction->type();
+		$result  = Permissions::is_offer_type( $type )
 			? BidService::place_offer( $auction, $user_id, $amount, (string) $request['note'] )
 			: BidService::place_bid( $auction, $user_id, $amount );
 		if ( is_wp_error( $result ) ) {
@@ -230,21 +232,26 @@ final class Routes {
 
 		$auction = $auction->fresh() ?? $auction;
 
+		// An add-on (automatic bidding) may have answered the bid straight away.
+		$leading = 'forward' === $type ? BidRepository::leading( $auction->id(), 'DESC' ) : null;
+		if ( $leading && (int) $leading->user_id !== $user_id ) {
+			$type = 'forward_outbid';
+		}
+
 		return $this->no_cache(
 			rest_ensure_response(
 				array(
 					'success' => true,
-					'message' => $reverse
-						? sprintf(
-							/* translators: %s: offer amount. */
-							__( 'Your offer of %s has been sent. It is the lowest offer right now.', 'bidflex' ),
-							Money::format( $result['amount'] )
-						)
-						: sprintf(
-							/* translators: %s: bid amount. */
-							__( 'Your bid of %s has been placed. You have the highest bid.', 'bidflex' ),
-							Money::format( $result['amount'] )
-						),
+					'message' => match ( $type ) {
+						/* translators: 1: bid amount, 2: current bid. */
+						'forward_outbid' => sprintf( __( 'Your bid of %1$s has been placed, but another bidder had a higher automatic bid. The current bid is %2$s.', 'bidflex' ), Money::format( $result['amount'] ), Money::format( (int) $leading->amount ) ),
+						/* translators: %s: offer amount. */
+						'reverse' => sprintf( __( 'Your offer of %s has been sent. It is the lowest offer right now.', 'bidflex' ), Money::format( $result['amount'] ) ),
+						/* translators: %s: offer amount. */
+						'offers'  => sprintf( __( 'Your offer of %s has been sent.', 'bidflex' ), Money::format( $result['amount'] ) ),
+						/* translators: %s: bid amount. */
+						default   => sprintf( __( 'Your bid of %s has been placed. You have the highest bid.', 'bidflex' ), Money::format( $result['amount'] ) ),
+					},
 					'auction' => AuctionView::data( $auction, $user_id ),
 				)
 			)

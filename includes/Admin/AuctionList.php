@@ -106,7 +106,7 @@ final class AuctionList {
 		if ( 'dutch' === $auction->type() && StateMachine::ACTIVE === $auction->state() ) {
 			return Money::format( DutchType::price_at( $auction, time() ) );
 		}
-		$leading = BidRepository::leading( $auction->id(), 'reverse' === $auction->type() ? 'ASC' : 'DESC' );
+		$leading = BidRepository::leading( $auction->id(), \Bidflex\Bids\Permissions::is_offer_type( $auction->type() ) ? 'ASC' : 'DESC' );
 		if ( $leading ) {
 			return Money::format( (int) $leading->amount );
 		}

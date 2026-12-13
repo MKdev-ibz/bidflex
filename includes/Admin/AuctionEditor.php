@@ -283,7 +283,7 @@ final class AuctionEditor {
 		$state   = $auction->state();
 		$count   = BidRepository::count( $auction->id() );
 		$handler = $auction->handler();
-		$leading = ( $handler && $count ) ? BidRepository::leading( $auction->id(), 'reverse' === $auction->type() ? 'ASC' : 'DESC' ) : null;
+		$leading = ( $handler && $count ) ? BidRepository::leading( $auction->id(), \Bidflex\Bids\Permissions::is_offer_type( $auction->type() ) ? 'ASC' : 'DESC' ) : null;
 		?>
 		<p><span class="bidfx-state bidfx-state--<?php echo esc_attr( $state ); ?>"><?php echo esc_html( StateMachine::label( $state ) ); ?></span></p>
 		<ul class="bidfx-status-list">
@@ -336,6 +336,13 @@ final class AuctionEditor {
 			'accept' => __( 'Accepted price', 'bidflex' ),
 			'offer'  => __( 'Offer', 'bidflex' ),
 		);
+
+		/**
+		 * Filters the labels of the bid kinds in the admin list.
+		 *
+		 * @param array<string,string> $kinds Kind => label.
+		 */
+		$kinds = (array) apply_filters( 'bidfx_bid_kinds', $kinds );
 		$statuses = array(
 			'active'  => __( 'Leading', 'bidflex' ),
 			'outbid'  => __( 'Outbid', 'bidflex' ),
@@ -671,7 +678,7 @@ final class AuctionEditor {
 
 		$result = BidService::void_bid( $bid_id );
 		if ( is_wp_error( $result ) ) {
-			set_transient( 'bidfx_errors_' . get_current_user_id(), array( $result->get_error_message() ), MINUTE_IN_SECONDS );
+			set_transient( 'bidfx_void_error_' . get_current_user_id(), $result->get_error_message(), MINUTE_IN_SECONDS );
 		}
 
 		wp_safe_redirect( (string) get_edit_post_link( $id, 'url' ) );

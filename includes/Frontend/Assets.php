@@ -63,22 +63,22 @@ final class Assets {
 				'poll'     => max( 5, (int) Settings::get( 'poll_interval' ) ),
 				'currency' => Money::js_config(),
 				'i18n'     => array(
-					'day'        => __( 'day', 'bidflex' ),
-					'days'       => __( 'days', 'bidflex' ),
+					'day'          => __( 'day', 'bidflex' ),
+					'days'         => __( 'days', 'bidflex' ),
 					/* translators: %s: price. */
-					'confirm'    => __( 'Do you want to buy it for %s? This commits you to pay.', 'bidflex' ),
+					'confirm'      => __( 'Do you want to buy it for %s? This commits you to pay.', 'bidflex' ),
 					/* translators: %s: bid amount. */
-					'confirmBid' => __( 'Do you want to bid %s? If you win, you commit to pay this amount.', 'bidflex' ),
+					'confirmBid'   => __( 'Do you want to bid %s? If you win, you commit to pay this amount.', 'bidflex' ),
 					/* translators: %s: minimum bid. */
-					'tooLow'     => __( 'The minimum bid is %s.', 'bidflex' ),
+					'tooLow'       => __( 'The minimum bid is %s.', 'bidflex' ),
 					/* translators: %s: offer amount. */
 					'confirmOffer' => __( 'Do you want to offer %s? If your offer is chosen, you commit to provide it for this amount.', 'bidflex' ),
 					/* translators: %s: maximum offer. */
-					'tooHigh'    => __( 'The maximum offer is %s.', 'bidflex' ),
-					'invalid'    => __( 'Enter a valid amount.', 'bidflex' ),
-					'terms'      => __( 'Please accept the auction terms.', 'bidflex' ),
-					'error'      => __( 'Something went wrong. Please try again.', 'bidflex' ),
-					'sending'    => __( 'Sending…', 'bidflex' ),
+					'tooHigh'      => __( 'The maximum offer is %s.', 'bidflex' ),
+					'invalid'      => __( 'Enter a valid amount.', 'bidflex' ),
+					'terms'        => __( 'Please accept the auction terms.', 'bidflex' ),
+					'error'        => __( 'Something went wrong. Please try again.', 'bidflex' ),
+					'sending'      => __( 'Sending…', 'bidflex' ),
 				),
 			)
 		);

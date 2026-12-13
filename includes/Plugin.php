@@ -38,6 +38,9 @@ final class Plugin {
 	private function boot(): void {
 		Install::maybe_upgrade();
 
+		// Translations from translate.wordpress.org take priority; the bundled ones are the fallback.
+		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
+
 		( new Auction\PostType() )->register_hooks();
 		( new Scheduler() )->register_hooks();
 		( new Rest\Routes() )->register_hooks();
@@ -46,6 +49,8 @@ final class Plugin {
 		( new Frontend\Blocks() )->register_hooks();
 		( new Payments\PaymentService() )->register_hooks();
 		( new Emails\Notifications() )->register_hooks();
+		( new Frontend\Account() )->register_hooks();
+		( new Privacy() )->register_hooks();
 
 		if ( is_admin() ) {
 			( new Admin\SettingsPage() )->register_hooks();
@@ -53,6 +58,7 @@ final class Plugin {
 			( new Admin\HostMetabox() )->register_hooks();
 			( new Admin\AuctionList() )->register_hooks();
 			( new Admin\PaymentActions() )->register_hooks();
+			( new Admin\OfferChoice() )->register_hooks();
 		}
 
 		/**
@@ -61,5 +67,12 @@ final class Plugin {
 		 * @param Plugin $plugin Plugin instance.
 		 */
 		do_action( 'bidfx_loaded', $this );
+	}
+
+	/**
+	 * Loads the bundled translations.
+	 */
+	public function load_textdomain(): void {
+		load_plugin_textdomain( 'bidflex', false, dirname( plugin_basename( BIDFX_FILE ) ) . '/languages' );
 	}
 }

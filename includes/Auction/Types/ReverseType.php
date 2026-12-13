@@ -14,7 +14,7 @@ use Bidflex\Bids\BidRepository;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Providers make offers that go down; the admin chooses the winner when the time is over.
+ * Providers make offers that go down; the lowest one wins when the time is over.
  */
 final class ReverseType implements TypeInterface {
 
@@ -36,7 +36,7 @@ final class ReverseType implements TypeInterface {
 	 * {@inheritDoc}
 	 */
 	public function description(): string {
-		return __( 'Providers make lower and lower offers; when the time is over you choose the offer you prefer.', 'bidflex' );
+		return __( 'Providers make lower and lower offers; when the time is over the lowest offer wins.', 'bidflex' );
 	}
 
 	/**
@@ -126,9 +126,10 @@ final class ReverseType implements TypeInterface {
 	 * {@inheritDoc}
 	 */
 	public function close( Auction $auction ): array {
+		$bid = BidRepository::leading( $auction->id(), 'ASC' );
 		return array(
-			'state' => BidRepository::count( $auction->id() ) > 0 ? StateMachine::PENDING_CHOICE : StateMachine::UNSOLD,
-			'bid'   => null,
+			'state' => $bid ? StateMachine::AWARDED : StateMachine::UNSOLD,
+			'bid'   => $bid,
 		);
 	}
 }

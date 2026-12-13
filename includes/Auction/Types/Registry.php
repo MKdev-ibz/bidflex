@@ -29,7 +29,7 @@ final class Registry {
 	public static function all(): array {
 		if ( null === self::$types ) {
 			$types = array();
-			foreach ( array( new ForwardType(), new ReverseType(), new DutchType() ) as $type ) {
+			foreach ( array( new ForwardType(), new ReverseType(), new OffersType(), new DutchType() ) as $type ) {
 				$types[ $type->slug() ] = $type;
 			}
 

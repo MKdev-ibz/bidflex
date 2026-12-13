@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Bidflex
  * Plugin URI:        https://desarrollowebdigital.com/plugins/bidflex/
- * Description:       Forward, reverse and Dutch auctions on any post type.
+ * Description:       Forward, reverse, open-offers and Dutch auctions on any post type.
  * Version:           0.1.0
  * Requires at least: 6.5
  * Requires PHP:      8.2

@@ -8,7 +8,6 @@
 namespace Bidflex\Payments;
 
 use Bidflex\Auction\Auction;
-use Bidflex\Money;
 
 defined( 'ABSPATH' ) || exit;
 

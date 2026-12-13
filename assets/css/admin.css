@@ -22,3 +22,12 @@
 .bidfx-state--cancelled { background: #fcebeb; color: #8a1f1f; }
 .bidfx-state--unsold { background: #f0f0f1; color: #50575e; }
 .bidfx-cancel { color: #b32d2e !important; border-color: #b32d2e !important; }
+
+.bidfx-bid--void td {
+	opacity: 0.55;
+	text-decoration: line-through;
+}
+
+.bidfx-offers td:nth-child(2) {
+	white-space: nowrap;
+}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Reverse auctions: the admin reviews the offers and chooses the winner.
+ * Offers box: open offers (the admin chooses the winner) and reverse auctions (read only).
  *
  * @package Bidflex
  */
@@ -9,7 +9,9 @@ namespace Bidflex\Admin;
 
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
+use Bidflex\Auction\Types\OffersType;
 use Bidflex\Auction\Types\ReverseType;
+use Bidflex\Bids\Permissions;
 use Bidflex\Bids\BidService;
 use Bidflex\Dates;
 use Bidflex\Money;
@@ -34,20 +36,22 @@ final class OfferChoice {
 	}
 
 	/**
-	 * Adds the box to reverse auctions.
+	 * Adds the box to reverse and open-offers auctions.
 	 *
 	 * @param \WP_Post $post Auction post.
 	 */
 	public function add_box( $post ): void {
 		$auction = $post instanceof \WP_Post ? Auction::get( $post->ID ) : null;
-		if ( ! $auction || 'reverse' !== $auction->type() ) {
+		if ( ! $auction || ! Permissions::is_offer_type( $auction->type() ) ) {
 			return;
 		}
-		add_meta_box( 'bidfx_offers', __( 'Offers by provider', 'bidflex' ), array( $this, 'render' ), Auction::POST_TYPE, 'normal', 'high' );
+		$title = 'offers' === $auction->type() ? __( 'Offers', 'bidflex' ) : __( 'Best offer of each provider', 'bidflex' );
+		add_meta_box( 'bidfx_offers', $title, array( $this, 'render' ), Auction::POST_TYPE, 'normal', 'high' );
 	}
 
 	/**
-	 * Best offer of each provider, with the buttons when it is time to choose.
+	 * Open offers: every offer, with the buttons when it is time to choose.
+	 * Reverse: best offer of each provider (the lowest wins on its own).
 	 *
 	 * @param \WP_Post $post Auction post.
 	 */
@@ -58,7 +62,7 @@ final class OfferChoice {
 		}
 		$auction = Scheduler::refresh( $auction );
 		$state   = $auction->state();
-		$offers  = ReverseType::best_per_provider( $auction->id() );
+		$offers  = 'offers' === $auction->type() ? OffersType::all_offers( $auction->id() ) : ReverseType::best_per_provider( $auction->id() );
 		$choose  = StateMachine::PENDING_CHOICE === $state;
 		$winner  = (int) $auction->meta( 'winner_bid_id' );
 
@@ -70,7 +74,11 @@ final class OfferChoice {
 		if ( $choose ) {
 			echo '<p><strong>' . esc_html__( 'The auction has ended. Choose the offer you prefer: the provider will be notified, and so will the others.', 'bidflex' ) . '</strong></p>';
 		} elseif ( StateMachine::ACTIVE === $state ) {
-			echo '<p>' . esc_html__( 'The auction is still running. You can choose an offer when it ends.', 'bidflex' ) . '</p>';
+			echo '<p>' . esc_html(
+				'offers' === $auction->type()
+					? __( 'The auction is still running. You can choose an offer when it ends.', 'bidflex' )
+					: __( 'The auction is still running. When it ends, the lowest offer wins automatically.', 'bidflex' )
+			) . '</p>';
 		}
 		?>
 		<table class="widefat striped bidfx-offers">
@@ -106,7 +114,7 @@ final class OfferChoice {
 						<?php elseif ( $winner ) : ?>
 							<td>
 								<?php if ( (int) $offer->id === $winner ) : ?>
-									<strong><?php esc_html_e( 'Chosen', 'bidflex' ); ?></strong>
+									<strong><?php esc_html_e( 'Winner', 'bidflex' ); ?></strong>
 								<?php endif; ?>
 							</td>
 						<?php endif; ?>

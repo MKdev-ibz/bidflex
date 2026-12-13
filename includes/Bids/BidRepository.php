@@ -66,7 +66,8 @@ final class BidRepository {
 	}
 
 	/**
-	 * Leading bid: highest (DESC) or lowest (ASC) amount; ties go to the earliest.
+	 * Leading bid: highest (DESC) or lowest (ASC) amount; ties go to the earliest
+	 * (for DESC, a bid marked as outbid never wins a tie).
 	 *
 	 * @param int    $auction_id Auction ID.
 	 * @param string $order      DESC (forward) or ASC (reverse).
@@ -80,7 +81,7 @@ final class BidRepository {
 			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE auction_id = %d AND status IN (%s, %s, %s) ORDER BY amount ASC, created_at ASC, id ASC LIMIT 1', self::table(), $auction_id, $s1, $s2, $s3 ) );
 		} else {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, must be fresh.
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE auction_id = %d AND status IN (%s, %s, %s) ORDER BY amount DESC, created_at ASC, id ASC LIMIT 1', self::table(), $auction_id, $s1, $s2, $s3 ) );
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE auction_id = %d AND status IN (%s, %s, %s) ORDER BY amount DESC, (status = %s) ASC, created_at ASC, id ASC LIMIT 1', self::table(), $auction_id, $s1, $s2, $s3, 'outbid' ) );
 		}
 		return $row ? $row : null;
 	}
@@ -96,6 +97,50 @@ final class BidRepository {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE auction_id = %d ORDER BY created_at DESC, id DESC LIMIT %d', self::table(), $auction_id, $limit ) );
+	}
+
+	/**
+	 * Auctions a user has taken part in (with at least one bid that was not voided),
+	 * most recent activity first.
+	 *
+	 * @param int $user_id User ID.
+	 * @param int $limit   Max auctions.
+	 * @return int[]
+	 */
+	public static function auctions_of_user( int $user_id, int $limit = 100 ): array {
+		global $wpdb;
+		if ( $user_id <= 0 ) {
+			return array();
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, must be fresh.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT auction_id FROM %i WHERE user_id = %d AND status <> 'void' GROUP BY auction_id ORDER BY MAX(created_at) DESC LIMIT %d", self::table(), $user_id, $limit ) );
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
+	 * Bids of a user (all auctions), newest first. For the personal data exporter and eraser.
+	 *
+	 * @param int $user_id User ID.
+	 * @param int $limit   Max rows.
+	 * @param int $offset  Offset.
+	 * @return object[]
+	 */
+	public static function for_user( int $user_id, int $limit = 100, int $offset = 0 ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d', self::table(), $user_id, $limit, $offset ) );
+	}
+
+	/**
+	 * Removes the link between a bid and its author: user_id = 0 and no comment.
+	 * The amount and date stay, so the auction history keeps adding up.
+	 *
+	 * @param int $bid_id Bid ID.
+	 */
+	public static function anonymize( int $bid_id ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET user_id = 0, note = NULL WHERE id = %d', self::table(), $bid_id ) );
 	}
 
 	/**
@@ -120,6 +165,18 @@ final class BidRepository {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$wpdb->update( self::table(), array( 'status' => $status ), array( 'id' => $bid_id ), array( '%s' ), array( '%d' ) );
+	}
+
+	/**
+	 * Changes the maximum of a bid (automatic bidding).
+	 *
+	 * @param int $bid_id Bid ID.
+	 * @param int $max    Maximum, in cents.
+	 */
+	public static function set_max( int $bid_id, int $max ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		$wpdb->update( self::table(), array( 'max_amount' => $max ), array( 'id' => $bid_id ), array( '%d' ), array( '%d' ) );
 	}
 
 	/**

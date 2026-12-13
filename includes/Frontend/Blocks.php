@@ -36,5 +36,6 @@ final class Blocks {
 
 		register_block_type( BIDFX_DIR . 'blocks/auctions' );
 		register_block_type( BIDFX_DIR . 'blocks/auction' );
+		register_block_type( BIDFX_DIR . 'blocks/my-auctions' );
 	}
 }

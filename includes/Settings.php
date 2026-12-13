@@ -25,15 +25,15 @@ final class Settings {
 	 */
 	public static function defaults(): array {
 		return array(
-			'post_types'        => array(),
-			'active_type'       => 'dutch',
-			'currency_symbol'   => '€',
-			'currency_position' => 'right_space',
-			'thousand_sep'      => '.',
-			'decimal_sep'       => ',',
-			'terms_url'         => '',
-			'bid_permission'    => 'any',
-			'poll_interval'     => 30,
+			'post_types'          => array(),
+			'active_type'         => 'dutch',
+			'currency_symbol'     => '€',
+			'currency_position'   => 'right_space',
+			'thousand_sep'        => '.',
+			'decimal_sep'         => ',',
+			'terms_url'           => '',
+			'bid_permission'      => 'any',
+			'poll_interval'       => 30,
 			'dutch_interval'      => 10,
 			'gateway'             => 'auto',
 			'currency_code'       => 'EUR',
@@ -44,6 +44,9 @@ final class Settings {
 			'stripe_webhook_live' => '',
 			'payment_hours'       => 48,
 			'reminder_hours'      => 12,
+			'emails_off'          => array(),
+			'ending_soon_minutes' => 60,
+			'account_tab'         => true,
 			'delete_data'         => false,
 		);
 	}

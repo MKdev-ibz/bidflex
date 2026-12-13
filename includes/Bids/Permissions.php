@@ -18,6 +18,15 @@ defined( 'ABSPATH' ) || exit;
 final class Permissions {
 
 	/**
+	 * Types where providers send offers (reverse auction and open offers).
+	 *
+	 * @param string $type Type slug.
+	 */
+	public static function is_offer_type( string $type ): bool {
+		return in_array( $type, array( 'reverse', 'offers' ), true );
+	}
+
+	/**
 	 * Whether a user may bid (or make offers) in an auction.
 	 *
 	 * @param Auction $auction Auction.
@@ -28,7 +37,7 @@ final class Permissions {
 			return false;
 		}
 
-		if ( 'reverse' === $auction->type() ) {
+		if ( self::is_offer_type( $auction->type() ) ) {
 			$allowed = user_can( $user_id, 'bidfx_offer' );
 		} elseif ( 'capability' === Settings::get( 'bid_permission' ) ) {
 			$allowed = user_can( $user_id, 'bidfx_bid' );

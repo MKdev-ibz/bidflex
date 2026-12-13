@@ -121,7 +121,15 @@ final class PaymentService {
 				Money::format( $final )
 			);
 		}
-		return $name;
+
+		/**
+		 * Filters the name of the payment line (order item or Stripe product).
+		 *
+		 * @param string  $name    Line name.
+		 * @param Auction $auction Auction.
+		 * @param int     $amount  Amount charged, in cents.
+		 */
+		return (string) apply_filters( 'bidfx_payment_item_name', $name, $auction, $amount );
 	}
 
 	/**
@@ -347,23 +355,38 @@ final class PaymentService {
 			return $auction;
 		}
 
-		$id = $auction->id();
+		self::expire( $auction, 'deadline' );
+		return $auction->fresh() ?? $auction;
+	}
+
+	/**
+	 * Ends the wait for the payment now (the pending order or session is cancelled).
+	 *
+	 * @param Auction $auction Auction awaiting payment.
+	 * @param string  $reason  'deadline' (not paid in time) or 'winner_deleted' (the winner's account was deleted).
+	 * @return bool Whether it changed.
+	 */
+	public static function expire( Auction $auction, string $reason ): bool {
+		$id      = $auction->id();
+		$expired = false;
 		if ( Lock::acquire( $id ) ) {
 			try {
 				$expired = StateMachine::transition( $id, StateMachine::AWAITING_PAYMENT, StateMachine::PAYMENT_EXPIRED );
 			} finally {
 				Lock::release( $id );
 			}
-			if ( $expired ) {
-				/**
-				 * Fires when the winner did not pay in time.
-				 *
-				 * @param int $auction_id Auction ID.
-				 */
-				do_action( 'bidfx_payment_expired', $id );
-			}
 		}
-		return $auction->fresh() ?? $auction;
+		if ( $expired ) {
+			update_post_meta( $id, '_bidfx_expired_reason', sanitize_key( $reason ) );
+			/**
+			 * Fires when the payment is no longer expected from the winner.
+			 *
+			 * @param int    $auction_id Auction ID.
+			 * @param string $reason     'deadline' or 'winner_deleted'.
+			 */
+			do_action( 'bidfx_payment_expired', $id, $reason );
+		}
+		return $expired;
 	}
 
 	/**

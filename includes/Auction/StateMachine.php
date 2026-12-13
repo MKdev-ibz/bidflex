@@ -33,7 +33,7 @@ final class StateMachine {
 	const TRANSITIONS = array(
 		self::DRAFT            => array( self::SCHEDULED, self::ACTIVE, self::CANCELLED ),
 		self::SCHEDULED        => array( self::DRAFT, self::ACTIVE, self::CANCELLED ),
-		self::ACTIVE           => array( self::SCHEDULED, self::DRAFT, self::AWAITING_PAYMENT, self::PENDING_CHOICE, self::UNSOLD, self::CANCELLED ),
+		self::ACTIVE           => array( self::SCHEDULED, self::DRAFT, self::AWAITING_PAYMENT, self::PENDING_CHOICE, self::AWARDED, self::UNSOLD, self::CANCELLED ),
 		self::AWAITING_PAYMENT => array( self::PAID, self::PAYMENT_EXPIRED, self::CANCELLED ),
 		self::PAYMENT_EXPIRED  => array( self::AWAITING_PAYMENT, self::PAID, self::UNSOLD, self::CANCELLED ),
 		self::PENDING_CHOICE   => array( self::AWARDED, self::UNSOLD, self::CANCELLED ),
@@ -89,7 +89,17 @@ final class StateMachine {
 	 * @param string $to   New state.
 	 */
 	public static function can( string $from, string $to ): bool {
-		return in_array( $to, self::TRANSITIONS[ $from ] ?? array(), true );
+		$allowed = in_array( $to, self::TRANSITIONS[ $from ] ?? array(), true );
+
+		/**
+		 * Filters whether a state change is allowed (e.g. Bidflex Pro reopens a
+		 * paid deposit to collect the rest of the price).
+		 *
+		 * @param bool   $allowed Whether it is allowed.
+		 * @param string $from    Current state.
+		 * @param string $to      New state.
+		 */
+		return (bool) apply_filters( 'bidfx_can_transition', $allowed, $from, $to );
 	}
 
 	/**

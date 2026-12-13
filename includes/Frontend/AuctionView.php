@@ -11,6 +11,8 @@ use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
 use Bidflex\Auction\Types\ForwardType;
+use Bidflex\Auction\Types\OffersType;
+use Bidflex\Auction\Types\ReverseType;
 use Bidflex\Bids\BidRepository;
 use Bidflex\Bids\Permissions;
 use Bidflex\Dates;
@@ -103,6 +105,8 @@ final class AuctionView {
 			$data = self::forward_data( $auction, $user_id, $data );
 		} elseif ( 'reverse' === $auction->type() ) {
 			$data = self::reverse_data( $auction, $user_id, $data );
+		} elseif ( 'offers' === $auction->type() ) {
+			$data = self::offers_data( $auction, $user_id, $data );
 		}
 
 		if ( 'ended' === $phase ) {
@@ -202,6 +206,43 @@ final class AuctionView {
 	}
 
 	/**
+	 * Open offers: sealed. Everyone sees the budget and how many offers there are;
+	 * each provider sees only their own offers (with their comments).
+	 *
+	 * @param Auction             $auction Auction.
+	 * @param int                 $user_id Current user.
+	 * @param array<string,mixed> $data    Payload so far.
+	 * @return array<string,mixed>
+	 */
+	private static function offers_data( Auction $auction, int $user_id, array $data ): array {
+		$budget = $auction->amount( 'start_price' );
+		$mine   = OffersType::offers_of( $auction->id(), $user_id );
+		$limit  = OffersType::max_per_provider( $auction );
+
+		$data['price']['label'] = $budget > 0 ? __( 'Maximum budget', 'bidflex' ) : __( 'Open offers', 'bidflex' );
+
+		$data['bid'] = array(
+			'max'           => $budget > 0 ? $budget : null,
+			'max_formatted' => $budget > 0 ? Money::format( $budget ) : '',
+			'max_input'     => '',
+			'reserve'       => '',
+			'offers_left'   => $limit > 0 ? max( 0, $limit - count( $mine ) ) : null,
+		);
+
+		$data['user']['status'] = '';
+		$data['mine']           = array_map(
+			static fn( $bid ) => array(
+				'amount' => Money::format( (int) $bid->amount ),
+				'note'   => (string) $bid->note,
+				'time'   => Dates::format( (int) strtotime( $bid->created_at . ' UTC' ) ),
+			),
+			$mine
+		);
+
+		return $data;
+	}
+
+	/**
 	 * Anonymised bid history: "Bidder 1, 2, 3…" ("Provider N" in reverse
 	 * auctions), with a fixed number per auction in order of each person's
 	 * first bid, and "You" for the current user.
@@ -276,8 +317,10 @@ final class AuctionView {
 			$current = $final;
 		} elseif ( 'dutch' === $auction->type() ) {
 			$current = DutchType::price_at( $auction, $now );
+		} elseif ( 'offers' === $auction->type() ) {
+			$current = $initial; // Sealed: only the budget is public.
 		} else {
-			$leading = BidRepository::leading( $auction->id(), 'reverse' === $auction->type() ? 'ASC' : 'DESC' );
+			$leading = BidRepository::leading( $auction->id(), Permissions::is_offer_type( $auction->type() ) ? 'ASC' : 'DESC' );
 			$current = $leading ? (int) $leading->amount : $initial;
 		}
 
@@ -305,7 +348,15 @@ final class AuctionView {
 
 		$state = $auction->state();
 
-		if ( 'reverse' === $auction->type() ) {
+		if ( 'reverse' === $auction->type() && StateMachine::AWARDED === $state ) {
+			return $is_winner
+				/* translators: %s: winning offer. */
+				? sprintf( __( 'Your offer of %s was the lowest and has won. We will contact you shortly.', 'bidflex' ), Money::format( $final ) )
+				/* translators: %s: winning offer. */
+				: sprintf( __( 'The auction has ended. The lowest offer, %s, has won.', 'bidflex' ), Money::format( $final ) );
+		}
+
+		if ( Permissions::is_offer_type( $auction->type() ) ) {
 			switch ( $state ) {
 				case StateMachine::AWARDED:
 					return $is_winner
@@ -317,7 +368,9 @@ final class AuctionView {
 				case StateMachine::CANCELLED:
 					return __( 'This auction was cancelled.', 'bidflex' );
 				default:
-					return __( 'The auction has ended without choosing an offer.', 'bidflex' );
+					return BidRepository::count( $auction->id() ) > 0
+						? __( 'The auction has ended without choosing an offer.', 'bidflex' )
+						: __( 'The auction has ended without offers.', 'bidflex' );
 			}
 		}
 

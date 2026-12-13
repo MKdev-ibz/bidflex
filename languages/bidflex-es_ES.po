@@ -1,0 +1,1988 @@
+# Copyright (C) 2026 Desarrollo Web Digital
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Español\n"
+"Last-Translator: Desarrollo Web Digital\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-13 12:00+0100\n"
+"POT-Creation-Date: 2026-12-13T10:57:09+01:00\n"
+"Project-Id-Version: Bidflex 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bidflex\n"
+"X-Domain: bidflex\n"
+"X-Generator: WP-CLI 3.0.1\n"
+"Language: es_ES\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Plugin Name of the plugin
+#: bidflex.php:3
+#: includes/Auction/PostType.php:36
+msgid "Bidflex"
+msgstr "Bidflex"
+
+#. Plugin URI of the plugin
+#: bidflex.php:4
+msgid "https://desarrollowebdigital.com/plugins/bidflex/"
+msgstr "https://desarrollowebdigital.com/plugins/bidflex/"
+
+#. Description of the plugin
+#: bidflex.php:5
+msgid "Forward, reverse, open-offers and Dutch auctions on any post type."
+msgstr "Subastas clásicas, inversas, de ofertas libres y holandesas en cualquier tipo de contenido."
+
+#. Author of the plugin
+#: bidflex.php:9
+msgid "Desarrollo Web Digital"
+msgstr "Desarrollo Web Digital"
+
+#. Author URI of the plugin
+#: bidflex.php:10
+msgid "https://desarrollowebdigital.com/"
+msgstr "https://desarrollowebdigital.com/"
+
+#: includes/Admin/AuctionEditor.php:77
+msgid "Auction details"
+msgstr "Datos de la subasta"
+
+#: includes/Admin/AuctionEditor.php:78
+msgid "Auction status"
+msgstr "Estado de la subasta"
+
+#: includes/Admin/AuctionEditor.php:79
+#: includes/Admin/AuctionList.php:53
+msgid "Bids"
+msgstr "Pujas"
+
+#: includes/Admin/AuctionEditor.php:102
+msgid "This auction already has bids: the type, start date and prices can no longer be changed."
+msgstr "Esta subasta ya tiene pujas: ya no se pueden cambiar el tipo, la fecha de inicio ni los precios."
+
+#: includes/Admin/AuctionEditor.php:106
+msgid "No auction type is enabled. Check the Bidflex settings."
+msgstr "No hay ningún tipo de subasta activado. Revisa los ajustes de Bidflex."
+
+#: includes/Admin/AuctionEditor.php:114
+msgid "Auctioned post"
+msgstr "Contenido subastado"
+
+#: includes/Admin/AuctionEditor.php:118
+#: includes/Admin/AuctionList.php:48
+#: includes/Admin/HostMetabox.php:64
+msgid "Type"
+msgstr "Tipo"
+
+#: includes/Admin/AuctionEditor.php:122
+#: includes/Admin/AuctionList.php:50
+#: includes/Admin/HostMetabox.php:66
+#: includes/Frontend/MyAuctions.php:154
+msgid "Starts"
+msgstr "Empieza"
+
+#: includes/Admin/AuctionEditor.php:126
+#: includes/Admin/AuctionList.php:51
+#: includes/Admin/HostMetabox.php:67
+#: includes/Frontend/MyAuctions.php:154
+msgid "Ends"
+msgstr "Termina"
+
+#. translators: %s: time zone name.
+#: includes/Admin/AuctionEditor.php:133
+#, php-format
+msgid "Times in the site time zone (%s)."
+msgstr "Horas en la zona horaria del sitio (%s)."
+
+#: includes/Admin/AuctionEditor.php:141
+msgid "Service or event date"
+msgstr "Fecha del servicio o evento"
+
+#: includes/Admin/AuctionEditor.php:144
+msgid "Optional. For example, the day of the trip or the rental that is being auctioned."
+msgstr "Opcional. Por ejemplo, el día del viaje o del alquiler que se subasta."
+
+#: includes/Admin/AuctionEditor.php:194
+msgid "Edit post"
+msgstr "Editar entrada"
+
+#: includes/Admin/AuctionEditor.php:200
+msgid "ID of the post being auctioned. Tip: create auctions from the “Auctions” box of the post itself."
+msgstr "ID del contenido que se subasta. Consejo: crea las subastas desde la caja «Subastas» del propio contenido."
+
+#: includes/Admin/AuctionEditor.php:247
+msgid "Price steps"
+msgstr "Bajadas de precio"
+
+#. translators: 1: number of steps, 2: minutes.
+#: includes/Admin/AuctionEditor.php:252
+#, php-format
+msgid "%1$d steps, one every %2$d minutes."
+msgstr "%1$d bajadas, una cada %2$d minutos."
+
+#: includes/Admin/AuctionEditor.php:257
+msgid "The duration is not a multiple of the interval, so the last step lasts longer."
+msgstr "La duración no es múltiplo del intervalo, así que el último tramo dura más."
+
+#: includes/Admin/AuctionEditor.php:262
+msgid "From"
+msgstr "Desde"
+
+#: includes/Admin/AuctionEditor.php:262
+#: includes/Admin/AuctionList.php:52
+msgid "Price"
+msgstr "Precio"
+
+#: includes/Admin/AuctionEditor.php:290
+#: templates/auction-card.php:78
+msgid "Bids:"
+msgstr "Pujas:"
+
+#: includes/Admin/AuctionEditor.php:292
+msgid "Current price:"
+msgstr "Precio actual:"
+
+#: includes/Admin/AuctionEditor.php:295
+msgid "Leading:"
+msgstr "Va ganando:"
+
+#: includes/Admin/AuctionEditor.php:298
+msgid "Final price:"
+msgstr "Precio final:"
+
+#: includes/Admin/AuctionEditor.php:299
+msgid "Winner:"
+msgstr "Ganador:"
+
+#: includes/Admin/AuctionEditor.php:308
+msgid "Cancel this auction? Bidders will not be able to bid any more and this cannot be undone."
+msgstr "¿Cancelar esta subasta? Ya no se podrá pujar y no se puede deshacer."
+
+#: includes/Admin/AuctionEditor.php:309
+msgid "Cancel auction"
+msgstr "Cancelar subasta"
+
+#: includes/Admin/AuctionEditor.php:329
+msgid "No bids yet."
+msgstr "Todavía no hay pujas."
+
+#: includes/Admin/AuctionEditor.php:335
+msgid "Bid"
+msgstr "Puja"
+
+#: includes/Admin/AuctionEditor.php:336
+msgid "Accepted price"
+msgstr "Precio aceptado"
+
+#: includes/Admin/AuctionEditor.php:337
+#: includes/Admin/OfferChoice.php:88
+msgid "Offer"
+msgstr "Oferta"
+
+#: includes/Admin/AuctionEditor.php:347
+msgid "Leading"
+msgstr "Va ganando"
+
+#: includes/Admin/AuctionEditor.php:348
+msgid "Outbid"
+msgstr "Superada"
+
+#: includes/Admin/AuctionEditor.php:349
+#: includes/Admin/OfferChoice.php:117
+msgid "Winner"
+msgstr "Ganadora"
+
+#: includes/Admin/AuctionEditor.php:350
+msgid "Voided"
+msgstr "Anulada"
+
+#: includes/Admin/AuctionEditor.php:356
+#: includes/Admin/OfferChoice.php:90
+#: includes/Privacy.php:107
+msgid "Date"
+msgstr "Fecha"
+
+#: includes/Admin/AuctionEditor.php:357
+msgid "User"
+msgstr "Usuario"
+
+#: includes/Admin/AuctionEditor.php:358
+#: includes/Privacy.php:103
+msgid "Amount"
+msgstr "Importe"
+
+#: includes/Admin/AuctionEditor.php:359
+msgid "Kind"
+msgstr "Tipo"
+
+#: includes/Admin/AuctionEditor.php:360
+#: includes/Admin/AuctionList.php:49
+#: includes/Admin/HostMetabox.php:65
+#: includes/Privacy.php:111
+msgid "Status"
+msgstr "Estado"
+
+#: includes/Admin/AuctionEditor.php:361
+msgid "Note"
+msgstr "Nota"
+
+#: includes/Admin/AuctionEditor.php:363
+#: includes/Admin/OfferChoice.php:92
+msgid "Actions"
+msgstr "Acciones"
+
+#: includes/Admin/AuctionEditor.php:384
+msgid "Void this bid? It will no longer count and cannot be restored."
+msgstr "¿Anular esta puja? Dejará de contar y no se puede recuperar."
+
+#: includes/Admin/AuctionEditor.php:385
+msgid "Void"
+msgstr "Anular"
+
+#: includes/Admin/AuctionEditor.php:405
+#: includes/Admin/OfferChoice.php:199
+msgid "Deleted user"
+msgstr "Usuario eliminado"
+
+#: includes/Admin/AuctionEditor.php:487
+msgid "Choose a post of one of the post types enabled in the Bidflex settings."
+msgstr "Elige un contenido de uno de los tipos activados en los ajustes de Bidflex."
+
+#: includes/Admin/AuctionEditor.php:491
+msgid "No auction type is enabled."
+msgstr "No hay ningún tipo de subasta activado."
+
+#: includes/Admin/AuctionEditor.php:494
+msgid "Enter the start and end dates."
+msgstr "Indica las fechas de inicio y de fin."
+
+#: includes/Admin/AuctionEditor.php:496
+msgid "The end must be after the start."
+msgstr "El fin tiene que ser posterior al inicio."
+
+#. translators: 1: auction ID, 2: auctioned post title.
+#: includes/Admin/AuctionEditor.php:540
+#, php-format
+msgid "Auction #%1$d – %2$s"
+msgstr "Subasta n.º %1$d – %2$s"
+
+#: includes/Admin/AuctionEditor.php:542
+msgid "(no post)"
+msgstr "(sin contenido)"
+
+#: includes/Admin/AuctionEditor.php:572
+msgid "The auction is busy (someone is bidding). Try again."
+msgstr "La subasta está ocupada (alguien está pujando). Vuelve a intentarlo."
+
+#: includes/Admin/AuctionEditor.php:633
+msgid "The auction was saved as a draft because:"
+msgstr "La subasta se ha guardado como borrador porque:"
+
+#: includes/Admin/AuctionEditor.php:647
+#: includes/Admin/AuctionEditor.php:676
+#: includes/Admin/OfferChoice.php:146
+#: includes/Admin/PaymentActions.php:119
+msgid "You are not allowed to do this."
+msgstr "No tienes permiso para hacer esto."
+
+#: includes/Admin/AuctionEditor.php:695
+msgid "Auction saved."
+msgstr "Subasta guardada."
+
+#: includes/Admin/AuctionEditor.php:698
+msgid "Auction published."
+msgstr "Subasta publicada."
+
+#: includes/Admin/AuctionEditor.php:699
+msgid "Auction draft saved."
+msgstr "Borrador de la subasta guardado."
+
+#: includes/Admin/AuctionList.php:47
+#: includes/Admin/HostMetabox.php:63
+#: includes/Auction/PostType.php:35
+#: includes/Privacy.php:95
+#: assets/js/blocks-editor.js:98
+msgid "Auction"
+msgstr "Subasta"
+
+#: includes/Admin/AuctionList.php:139
+msgid "All statuses"
+msgstr "Todos los estados"
+
+#: includes/Admin/HostMetabox.php:40
+#: includes/Auction/PostType.php:34
+#: includes/Frontend/Account.php:66
+#: includes/Frontend/Account.php:84
+#: assets/js/blocks-editor.js:35
+msgid "Auctions"
+msgstr "Subastas"
+
+#: includes/Admin/HostMetabox.php:50
+msgid "Save this post first to add auctions to it."
+msgstr "Guarda primero el contenido para poder añadirle subastas."
+
+#: includes/Admin/HostMetabox.php:57
+msgid "This post has no auctions yet."
+msgstr "Este contenido todavía no tiene subastas."
+
+#: includes/Admin/HostMetabox.php:90
+#: includes/Auction/PostType.php:38
+#: includes/Auction/PostType.php:39
+msgid "Add auction"
+msgstr "Añadir subasta"
+
+#: includes/Admin/OfferChoice.php:48
+#: templates/auction-card.php:199
+msgid "Offers"
+msgstr "Ofertas"
+
+#: includes/Admin/OfferChoice.php:48
+msgid "Best offer of each provider"
+msgstr "Mejor oferta de cada proveedor"
+
+#: includes/Admin/OfferChoice.php:70
+#: templates/auction-card.php:200
+msgid "No offers yet."
+msgstr "Todavía no hay ofertas."
+
+#: includes/Admin/OfferChoice.php:75
+msgid "The auction has ended. Choose the offer you prefer: the provider will be notified, and so will the others."
+msgstr "La subasta ha terminado. Elige la oferta que prefieras: se avisará al proveedor y también a los demás."
+
+#: includes/Admin/OfferChoice.php:79
+msgid "The auction is still running. You can choose an offer when it ends."
+msgstr "La subasta sigue en marcha. Podrás elegir una oferta cuando termine."
+
+#: includes/Admin/OfferChoice.php:80
+msgid "The auction is still running. When it ends, the lowest offer wins automatically."
+msgstr "La subasta sigue en marcha. Cuando termine, ganará automáticamente la oferta más baja."
+
+#: includes/Admin/OfferChoice.php:87
+#: includes/Install.php:100
+msgid "Provider"
+msgstr "Proveedor"
+
+#: includes/Admin/OfferChoice.php:89
+#: includes/Privacy.php:117
+msgid "Comment"
+msgstr "Comentario"
+
+#: includes/Admin/OfferChoice.php:109
+msgid "Choose this offer? The provider and the other participants will be notified. This cannot be undone."
+msgstr "¿Elegir esta oferta? Se avisará al proveedor y a los demás participantes. No se puede deshacer."
+
+#: includes/Admin/OfferChoice.php:110
+msgid "Choose this offer"
+msgstr "Elegir esta oferta"
+
+#: includes/Admin/OfferChoice.php:130
+msgid "Close the auction without choosing any offer? The participants will be notified."
+msgstr "¿Cerrar la subasta sin elegir ninguna oferta? Se avisará a los participantes."
+
+#: includes/Admin/OfferChoice.php:131
+msgid "Close without choosing"
+msgstr "Cerrar sin elegir"
+
+#: includes/Admin/OfferChoice.php:170
+msgid "Offer chosen. The provider and the other participants have been notified."
+msgstr "Oferta elegida. Se ha avisado al proveedor y a los demás participantes."
+
+#: includes/Admin/OfferChoice.php:171
+msgid "The auction was closed without choosing an offer. The participants have been notified."
+msgstr "La subasta se ha cerrado sin elegir ninguna oferta. Se ha avisado a los participantes."
+
+#: includes/Admin/PaymentActions.php:44
+msgid "Mark as paid"
+msgstr "Marcar como pagada"
+
+#: includes/Admin/PaymentActions.php:45
+msgid "Resend payment email"
+msgstr "Reenviar email de pago"
+
+#: includes/Admin/PaymentActions.php:46
+msgid "Give a new deadline"
+msgstr "Dar un nuevo plazo"
+
+#: includes/Admin/PaymentActions.php:47
+msgid "Close without sale"
+msgstr "Cerrar sin venta"
+
+#: includes/Admin/PaymentActions.php:48
+msgid "Relaunch auction"
+msgstr "Volver a lanzar la subasta"
+
+#: includes/Admin/PaymentActions.php:74
+msgid "Payment"
+msgstr "Pago"
+
+#: includes/Admin/PaymentActions.php:75
+msgid "Method:"
+msgstr "Método:"
+
+#: includes/Admin/PaymentActions.php:76
+msgid "Amount:"
+msgstr "Importe:"
+
+#: includes/Admin/PaymentActions.php:78
+msgid "Paid on:"
+msgstr "Pagada el:"
+
+#: includes/Admin/PaymentActions.php:80
+msgid "Deadline:"
+msgstr "Plazo:"
+
+#. translators: %s: order number.
+#: includes/Admin/PaymentActions.php:89
+#, php-format
+msgid "Order #%s"
+msgstr "Pedido n.º %s"
+
+#: includes/Admin/PaymentActions.php:98
+msgid "The winner deleted their account before paying."
+msgstr "El ganador eliminó su cuenta antes de pagar."
+
+#: includes/Admin/PaymentActions.php:220
+msgid "Done."
+msgstr "Hecho."
+
+#: includes/Admin/PaymentActions.php:221
+msgid "A new draft auction was created with the same post and prices. Set the dates and publish it."
+msgstr "Se ha creado una subasta nueva en borrador con el mismo contenido y los mismos precios. Indica las fechas y publícala."
+
+#: includes/Admin/PaymentActions.php:222
+#: includes/Bids/BidService.php:338
+msgid "That action is not possible in the current state of the auction."
+msgstr "Esa acción no es posible en el estado actual de la subasta."
+
+#: includes/Admin/SettingsPage.php:50
+msgid "General"
+msgstr "General"
+
+#: includes/Admin/SettingsPage.php:51
+msgid "Participation"
+msgstr "Participación"
+
+#: includes/Admin/SettingsPage.php:52
+#: includes/Auction/Types/DutchType.php:35
+msgid "Dutch auction"
+msgstr "Subasta holandesa"
+
+#: includes/Admin/SettingsPage.php:53
+msgid "Payments"
+msgstr "Pagos"
+
+#: includes/Admin/SettingsPage.php:54
+msgid "Emails"
+msgstr "Emails"
+
+#: includes/Admin/SettingsPage.php:55
+msgid "Advanced"
+msgstr "Avanzado"
+
+#: includes/Admin/SettingsPage.php:75
+#: includes/Admin/SettingsPage.php:324
+msgid "Bidflex settings"
+msgstr "Ajustes de Bidflex"
+
+#: includes/Admin/SettingsPage.php:76
+msgid "Settings"
+msgstr "Ajustes"
+
+#: includes/Admin/SettingsPage.php:101
+msgid "Post types with auctions"
+msgstr "Tipos de contenido con subastas"
+
+#: includes/Admin/SettingsPage.php:102
+#: includes/Privacy.php:99
+msgid "Auction type"
+msgstr "Tipo de subasta"
+
+#: includes/Admin/SettingsPage.php:103
+msgid "Currency"
+msgstr "Moneda"
+
+#: includes/Admin/SettingsPage.php:106
+msgid "Auction terms page"
+msgstr "Página de condiciones de la subasta"
+
+#: includes/Admin/SettingsPage.php:114
+msgid "Optional. If set, bidders must accept these terms before bidding. The text of the terms is your responsibility."
+msgstr "Opcional. Si la indicas, hay que aceptar estas condiciones antes de pujar. El texto de las condiciones es responsabilidad tuya."
+
+#: includes/Admin/SettingsPage.php:120
+msgid "Who can bid"
+msgstr "Quién puede pujar"
+
+#: includes/Admin/SettingsPage.php:121
+msgid "“My auctions”"
+msgstr "«Mis subastas»"
+
+#: includes/Admin/SettingsPage.php:124
+msgid "Live update every"
+msgstr "Actualizar en directo cada"
+
+#: includes/Admin/SettingsPage.php:134
+msgid "seconds"
+msgstr "segundos"
+
+#: includes/Admin/SettingsPage.php:135
+msgid "How often open auction pages check for new bids from other people. In the last two minutes of an auction they check every 5 seconds. Countdowns and Dutch price drops do not depend on this value."
+msgstr "Cada cuánto comprueban las páginas de subastas abiertas si otras personas han pujado. En los dos últimos minutos de una subasta lo comprueban cada 5 segundos. Las cuentas atrás y las bajadas de precio de la holandesa no dependen de este valor."
+
+#: includes/Admin/SettingsPage.php:143
+msgid "Price drops every"
+msgstr "El precio baja cada"
+
+#: includes/Admin/SettingsPage.php:153
+msgid "minutes"
+msgstr "minutos"
+
+#: includes/Admin/SettingsPage.php:154
+msgid "The drop per step is calculated so the last step is exactly the minimum price. Each auction keeps the interval it had when it was saved, so changing it here does not affect auctions with bids."
+msgstr "La bajada de cada tramo se calcula para que el último sea exactamente el precio mínimo. Cada subasta conserva el intervalo que tenía al guardarse, así que cambiarlo aquí no afecta a las subastas con pujas."
+
+#: includes/Admin/SettingsPage.php:160
+msgid "Payment method"
+msgstr "Método de pago"
+
+#: includes/Admin/SettingsPage.php:163
+msgid "Time to pay"
+msgstr "Tiempo para pagar"
+
+#: includes/Admin/SettingsPage.php:173
+msgid "hours"
+msgstr "horas"
+
+#: includes/Admin/SettingsPage.php:174
+msgid "After this time without payment, the auction is marked as “Payment expired” and you decide what to do."
+msgstr "Pasado este tiempo sin pagar, la subasta se marca como «Pago vencido» y decides qué hacer."
+
+#: includes/Admin/SettingsPage.php:179
+msgid "Reminder"
+msgstr "Recordatorio"
+
+#: includes/Admin/SettingsPage.php:189
+msgid "hours before the deadline"
+msgstr "horas antes del plazo"
+
+#: includes/Admin/SettingsPage.php:190
+msgid "0 = no reminder."
+msgstr "0 = sin recordatorio."
+
+#: includes/Admin/SettingsPage.php:193
+#: includes/Payments/StripeGateway.php:46
+msgid "Stripe"
+msgstr "Stripe"
+
+#: includes/Admin/SettingsPage.php:197
+msgid "Emails sent"
+msgstr "Emails que se envían"
+
+#: includes/Admin/SettingsPage.php:200
+msgid "“Ends soon” email"
+msgstr "Email «Termina pronto»"
+
+#: includes/Admin/SettingsPage.php:210
+msgid "minutes before the end"
+msgstr "minutos antes del final"
+
+#: includes/Admin/SettingsPage.php:211
+msgid "Sent once to everyone who has bid or sent an offer. 0 = never. Dutch auctions do not send it."
+msgstr "Se envía una vez a todas las personas que han pujado o enviado una oferta. 0 = nunca. Las subastas holandesas no lo envían."
+
+#: includes/Admin/SettingsPage.php:217
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+#: includes/Admin/SettingsPage.php:379
+msgid "Posts of these types get an “Auctions” box where you can create auctions for them."
+msgstr "Los contenidos de estos tipos tienen una caja «Subastas» desde la que puedes crearles subastas."
+
+#: includes/Admin/SettingsPage.php:407
+msgid "New auctions use this type. Existing auctions keep their own type until they finish."
+msgstr "Las subastas nuevas usan este tipo. Las que ya existen conservan el suyo hasta que terminan."
+
+#: includes/Admin/SettingsPage.php:414
+msgid "Choose which emails the plugin sends. They use a simple HTML template that you can override in your theme (your-theme/bidflex/email.php)."
+msgstr "Elige qué emails envía el plugin. Usan una plantilla HTML sencilla que puedes sobrescribir en tu tema (tu-tema/bidflex/email.php)."
+
+#: includes/Admin/SettingsPage.php:435
+msgid "If you turn off “You won”, the winner will not receive the payment link: send it yourself or use “Resend payment email” on the auction screen."
+msgstr "Si desactivas «Has ganado», el ganador no recibirá el enlace de pago: envíaselo tú o usa «Reenviar email de pago» en la pantalla de la subasta."
+
+#: includes/Admin/SettingsPage.php:446
+msgid "Add an “Auctions” tab to the WooCommerce “My account” page"
+msgstr "Añadir una pestaña «Subastas» a la página «Mi cuenta» de WooCommerce"
+
+#: includes/Admin/SettingsPage.php:448
+msgid "Without WooCommerce, put the [bidflex_my_auctions] shortcode or the “My auctions” block on any page."
+msgstr "Sin WooCommerce, pon el shortcode [bidflex_my_auctions] o el bloque «Mis subastas» en cualquier página."
+
+#: includes/Admin/SettingsPage.php:456
+msgid "WooCommerce is active: its currency settings are used."
+msgstr "WooCommerce está activo: se usan sus ajustes de moneda."
+
+#: includes/Admin/SettingsPage.php:463
+msgid "Left (€99.99)"
+msgstr "Izquierda (€99,99)"
+
+#: includes/Admin/SettingsPage.php:464
+msgid "Left with space (€ 99.99)"
+msgstr "Izquierda con espacio (€ 99,99)"
+
+#: includes/Admin/SettingsPage.php:465
+msgid "Right (99.99€)"
+msgstr "Derecha (99,99€)"
+
+#: includes/Admin/SettingsPage.php:466
+msgid "Right with space (99.99 €)"
+msgstr "Derecha con espacio (99,99 €)"
+
+#: includes/Admin/SettingsPage.php:470
+msgid "Symbol"
+msgstr "Símbolo"
+
+#: includes/Admin/SettingsPage.php:471
+msgid "Position"
+msgstr "Posición"
+
+#: includes/Admin/SettingsPage.php:480
+msgid "Thousand separator"
+msgstr "Separador de miles"
+
+#: includes/Admin/SettingsPage.php:481
+msgid "Decimal separator"
+msgstr "Separador decimal"
+
+#: includes/Admin/SettingsPage.php:492
+msgid "Any logged-in user"
+msgstr "Cualquier usuario con sesión iniciada"
+
+#: includes/Admin/SettingsPage.php:493
+msgid "Only users with the Bidder or Provider role (or administrators)"
+msgstr "Solo usuarios con el rol Pujador o Proveedor (o administradores)"
+
+#: includes/Admin/SettingsPage.php:505
+msgid "Applies to forward and Dutch auctions. Reverse auctions always require the Provider role."
+msgstr "Se aplica a las subastas clásicas y holandesas. Las subastas inversas siempre requieren el rol Proveedor."
+
+#: includes/Admin/SettingsPage.php:515
+msgid "Payment method used for new winners:"
+msgstr "Método de pago para los nuevos ganadores:"
+
+#: includes/Admin/SettingsPage.php:526
+msgid "Automatic: WooCommerce if active, otherwise Stripe if configured, otherwise manual"
+msgstr "Automático: WooCommerce si está activo; si no, Stripe si está configurado; si no, manual"
+
+#: includes/Admin/SettingsPage.php:527
+msgid "WooCommerce (an order is created for the winner)"
+msgstr "WooCommerce (se crea un pedido para el ganador)"
+
+#: includes/Admin/SettingsPage.php:528
+msgid "Stripe (payment page from Stripe, without WooCommerce)"
+msgstr "Stripe (página de pago de Stripe, sin WooCommerce)"
+
+#: includes/Admin/SettingsPage.php:529
+msgid "Manual (you contact the winner and mark the auction as paid)"
+msgstr "Manual (contactas con el ganador y marcas la subasta como pagada)"
+
+#: includes/Admin/SettingsPage.php:541
+msgid "If the chosen method is not available (e.g. WooCommerce is deactivated), the automatic order is used."
+msgstr "Si el método elegido no está disponible (por ejemplo, si WooCommerce está desactivado), se usa el automático."
+
+#: includes/Admin/SettingsPage.php:552
+msgid "Test mode"
+msgstr "Modo de pruebas"
+
+#: includes/Admin/SettingsPage.php:554
+msgid "Live mode"
+msgstr "Modo real"
+
+#: includes/Admin/SettingsPage.php:557
+msgid "Currency (ISO code)"
+msgstr "Moneda (código ISO)"
+
+#: includes/Admin/SettingsPage.php:563
+msgid "Test secret key (sk_test_…)"
+msgstr "Clave secreta de pruebas (sk_test_…)"
+
+#: includes/Admin/SettingsPage.php:564
+msgid "Test webhook signing secret (whsec_…)"
+msgstr "Secreto de firma del webhook de pruebas (whsec_…)"
+
+#: includes/Admin/SettingsPage.php:565
+msgid "Live secret key (sk_live_…)"
+msgstr "Clave secreta real (sk_live_…)"
+
+#: includes/Admin/SettingsPage.php:566
+msgid "Live webhook signing secret (whsec_…)"
+msgstr "Secreto de firma del webhook real (whsec_…)"
+
+#: includes/Admin/SettingsPage.php:575
+msgid "Saved (leave empty to keep it, type - to delete it)"
+msgstr "Guardada (déjalo vacío para conservarla, escribe - para borrarla)"
+
+#: includes/Admin/SettingsPage.php:580
+msgid "In the Stripe dashboard, create a webhook endpoint with this URL and the events checkout.session.completed and checkout.session.async_payment_succeeded:"
+msgstr "En el panel de Stripe, crea un webhook con esta URL y los eventos checkout.session.completed y checkout.session.async_payment_succeeded:"
+
+#: includes/Admin/SettingsPage.php:583
+msgid "Without the webhook, payments are still confirmed when the winner returns to your site after paying, but the webhook is more reliable."
+msgstr "Sin el webhook, los pagos se confirman igualmente cuando el ganador vuelve a tu web después de pagar, pero el webhook es más fiable."
+
+#: includes/Admin/SettingsPage.php:595
+msgid "Delete all auctions, bids, roles and settings when the plugin is deleted"
+msgstr "Borrar todas las subastas, pujas, roles y ajustes al eliminar el plugin"
+
+#: includes/Admin/SettingsPage.php:625
+msgid "Bidflex: choose the post types that can have auctions before creating one."
+msgstr "Bidflex: elige los tipos de contenido que pueden tener subastas antes de crear una."
+
+#: includes/Admin/SettingsPage.php:627
+msgid "Go to settings"
+msgstr "Ir a los ajustes"
+
+#: includes/Auction/PostType.php:37
+msgid "All auctions"
+msgstr "Todas las subastas"
+
+#: includes/Auction/PostType.php:40
+msgid "Edit auction"
+msgstr "Editar subasta"
+
+#: includes/Auction/PostType.php:41
+msgid "New auction"
+msgstr "Nueva subasta"
+
+#: includes/Auction/PostType.php:42
+msgid "Search auctions"
+msgstr "Buscar subastas"
+
+#: includes/Auction/PostType.php:43
+msgid "No auctions found."
+msgstr "No se han encontrado subastas."
+
+#: includes/Auction/PostType.php:44
+msgid "No auctions found in Trash."
+msgstr "No se han encontrado subastas en la papelera."
+
+#: includes/Auction/StateMachine.php:53
+msgid "Draft"
+msgstr "Borrador"
+
+#: includes/Auction/StateMachine.php:54
+msgid "Scheduled"
+msgstr "Programada"
+
+#: includes/Auction/StateMachine.php:55
+msgid "Active"
+msgstr "Activa"
+
+#: includes/Auction/StateMachine.php:56
+msgid "Awaiting payment"
+msgstr "Pendiente de pago"
+
+#: includes/Auction/StateMachine.php:57
+msgid "Paid"
+msgstr "Pagada"
+
+#: includes/Auction/StateMachine.php:58
+msgid "Payment expired"
+msgstr "Pago vencido"
+
+#: includes/Auction/StateMachine.php:59
+msgid "Pending choice"
+msgstr "Pendiente de elegir"
+
+#: includes/Auction/StateMachine.php:60
+msgid "Awarded"
+msgstr "Adjudicada"
+
+#: includes/Auction/StateMachine.php:61
+msgid "Unsold"
+msgstr "Sin venta"
+
+#: includes/Auction/StateMachine.php:62
+msgid "Cancelled"
+msgstr "Cancelada"
+
+#: includes/Auction/Types/DutchType.php:42
+msgid "The price drops at regular intervals; the first person who accepts the current price wins."
+msgstr "El precio baja a intervalos regulares; gana la primera persona que acepta el precio del momento."
+
+#: includes/Auction/Types/DutchType.php:51
+msgid "Initial price"
+msgstr "Precio inicial"
+
+#: includes/Auction/Types/DutchType.php:55
+msgid "Minimum price"
+msgstr "Precio mínimo"
+
+#: includes/Auction/Types/DutchType.php:57
+msgid "The price reached in the last step. It never goes below this amount."
+msgstr "El precio del último tramo. Nunca baja de esta cantidad."
+
+#: includes/Auction/Types/DutchType.php:71
+msgid "The initial price must be greater than zero."
+msgstr "El precio inicial tiene que ser mayor que cero."
+
+#: includes/Auction/Types/DutchType.php:74
+msgid "Enter the minimum price."
+msgstr "Indica el precio mínimo."
+
+#: includes/Auction/Types/DutchType.php:76
+msgid "The minimum price must be lower than the initial price."
+msgstr "El precio mínimo tiene que ser más bajo que el inicial."
+
+#. translators: %d: interval in minutes.
+#: includes/Auction/Types/DutchType.php:84
+#, php-format
+msgid "The auction must last at least two price steps (the interval is %d minutes)."
+msgstr "La subasta tiene que durar al menos dos tramos de precio (el intervalo es de %d minutos)."
+
+#: includes/Auction/Types/ForwardType.php:32
+msgid "Forward auction"
+msgstr "Subasta clásica"
+
+#: includes/Auction/Types/ForwardType.php:39
+msgid "The highest bid when the time is over wins."
+msgstr "Cuando se acaba el tiempo, gana la puja más alta."
+
+#: includes/Auction/Types/ForwardType.php:48
+#: includes/Frontend/AuctionView.php:142
+msgid "Starting price"
+msgstr "Precio de salida"
+
+#: includes/Auction/Types/ForwardType.php:52
+msgid "Minimum increment"
+msgstr "Incremento mínimo"
+
+#: includes/Auction/Types/ForwardType.php:54
+msgid "Each new bid must beat the leading bid by at least this amount."
+msgstr "Cada puja nueva tiene que superar a la que va ganando al menos en esta cantidad."
+
+#: includes/Auction/Types/ForwardType.php:57
+msgid "Hidden reserve price"
+msgstr "Precio de reserva oculto"
+
+#: includes/Auction/Types/ForwardType.php:59
+msgid "Optional. If the highest bid does not reach it, the item is not sold. Bidders never see this amount."
+msgstr "Opcional. Si la puja más alta no lo alcanza, no se vende. Quienes pujan nunca ven esta cantidad."
+
+#: includes/Auction/Types/ForwardType.php:70
+msgid "The starting price must be greater than zero."
+msgstr "El precio de salida tiene que ser mayor que cero."
+
+#: includes/Auction/Types/ForwardType.php:73
+msgid "The minimum increment must be greater than zero."
+msgstr "El incremento mínimo tiene que ser mayor que cero."
+
+#: includes/Auction/Types/ForwardType.php:76
+msgid "The reserve price cannot be lower than the starting price."
+msgstr "El precio de reserva no puede ser más bajo que el de salida."
+
+#: includes/Auction/Types/OffersType.php:33
+#: includes/Frontend/AuctionView.php:222
+msgid "Open offers"
+msgstr "Ofertas libres"
+
+#: includes/Auction/Types/OffersType.php:40
+msgid "Providers send one or more sealed offers with their conditions; when the time is over you choose the one you prefer."
+msgstr "Los proveedores envían una o varias ofertas cerradas con sus condiciones; cuando se acaba el tiempo, eliges la que prefieras."
+
+#: includes/Auction/Types/OffersType.php:49
+#: includes/Auction/Types/ReverseType.php:48
+#: includes/Frontend/AuctionView.php:182
+#: includes/Frontend/AuctionView.php:222
+msgid "Maximum budget"
+msgstr "Presupuesto máximo"
+
+#: includes/Auction/Types/OffersType.php:51
+msgid "Optional. Offers above this amount are not accepted. Providers see it."
+msgstr "Opcional. No se aceptan ofertas por encima de esta cantidad. Los proveedores lo ven."
+
+#: includes/Auction/Types/ReverseType.php:32
+msgid "Reverse auction"
+msgstr "Subasta inversa"
+
+#: includes/Auction/Types/ReverseType.php:39
+msgid "Providers make lower and lower offers; when the time is over the lowest offer wins."
+msgstr "Los proveedores hacen ofertas cada vez más bajas; cuando se acaba el tiempo, gana la oferta más baja."
+
+#: includes/Auction/Types/ReverseType.php:50
+msgid "Optional. Offers above this amount are not accepted."
+msgstr "Opcional. No se aceptan ofertas por encima de esta cantidad."
+
+#: includes/Auction/Types/ReverseType.php:53
+msgid "Minimum decrement"
+msgstr "Rebaja mínima"
+
+#: includes/Auction/Types/ReverseType.php:55
+msgid "Each new offer must be lower than the lowest one by at least this amount."
+msgstr "Cada oferta nueva tiene que ser más baja que la más baja al menos en esta cantidad."
+
+#: includes/Auction/Types/ReverseType.php:66
+msgid "The minimum decrement must be greater than zero."
+msgstr "La rebaja mínima tiene que ser mayor que cero."
+
+#: includes/Auction/Types/ReverseType.php:68
+msgid "The minimum decrement must be lower than the maximum budget."
+msgstr "La rebaja mínima tiene que ser menor que el presupuesto máximo."
+
+#: includes/Bids/BidService.php:41
+#: includes/Bids/BidService.php:165
+#: includes/Bids/BidService.php:409
+msgid "This auction does not accept this action."
+msgstr "Esta subasta no admite esta acción."
+
+#: includes/Bids/BidService.php:44
+#: includes/Bids/BidService.php:412
+#: templates/auction-card.php:102
+msgid "Your account cannot take part in this auction."
+msgstr "Tu cuenta no puede participar en esta subasta."
+
+#: includes/Bids/BidService.php:47
+#: includes/Bids/BidService.php:171
+#: includes/Frontend/Assets.php:78
+#: includes/Rest/Routes.php:216
+msgid "Enter a valid amount."
+msgstr "Escribe un importe válido."
+
+#: includes/Bids/BidService.php:54
+#: includes/Bids/BidService.php:187
+#: includes/Bids/BidService.php:296
+#: includes/Bids/BidService.php:330
+#: includes/Bids/BidService.php:365
+#: includes/Bids/BidService.php:420
+msgid "The auction is busy. Please try again."
+msgstr "La subasta está ocupada. Vuelve a intentarlo."
+
+#: includes/Bids/BidService.php:62
+#: includes/Bids/BidService.php:195
+#: includes/Bids/BidService.php:428
+msgid "Sorry, this auction is no longer active."
+msgstr "Lo sentimos, esta subasta ya no está activa."
+
+#: includes/Bids/BidService.php:68
+msgid "You already have the highest bid."
+msgstr "Ya tienes la puja más alta."
+
+#. translators: %s: minimum bid.
+#: includes/Bids/BidService.php:77
+#, php-format
+msgid "The minimum bid is now %s."
+msgstr "Ahora la puja mínima es de %s."
+
+#: includes/Bids/BidService.php:111
+#: includes/Bids/BidService.php:456
+msgid "The bid could not be saved. Please try again."
+msgstr "No se ha podido guardar la puja. Vuelve a intentarlo."
+
+#: includes/Bids/BidService.php:168
+#: templates/auction-card.php:100
+msgid "Only registered providers can send offers."
+msgstr "Solo los proveedores registrados pueden enviar ofertas."
+
+#. translators: %d: maximum number of characters.
+#: includes/Bids/BidService.php:178
+#, php-format
+msgid "The comment can have up to %d characters."
+msgstr "El comentario puede tener hasta %d caracteres."
+
+#. translators: %d: maximum number of offers.
+#: includes/Bids/BidService.php:208
+#, php-format
+msgid "You can send up to %d offer to this auction."
+msgid_plural "You can send up to %d offers to this auction."
+msgstr[0] "Puedes enviar hasta %d oferta a esta subasta."
+msgstr[1] "Puedes enviar hasta %d ofertas a esta subasta."
+
+#: includes/Bids/BidService.php:219
+#, php-format
+msgid "The maximum budget is %s."
+msgstr "El presupuesto máximo es de %s."
+
+#: includes/Bids/BidService.php:222
+#, php-format
+msgid "The maximum offer is now %s."
+msgstr "Ahora la oferta máxima es de %s."
+
+#: includes/Bids/BidService.php:223
+msgid "No lower offer is possible."
+msgstr "Ya no es posible una oferta más baja."
+
+#: includes/Bids/BidService.php:248
+msgid "The offer could not be saved. Please try again."
+msgstr "No se ha podido guardar la oferta. Vuelve a intentarlo."
+
+#: includes/Bids/BidService.php:292
+msgid "This offer cannot be chosen."
+msgstr "Esta oferta no se puede elegir."
+
+#: includes/Bids/BidService.php:301
+msgid "An offer can only be chosen when the auction has ended and no offer has been chosen yet."
+msgstr "Solo se puede elegir una oferta cuando la subasta ha terminado y todavía no se ha elegido ninguna."
+
+#: includes/Bids/BidService.php:360
+msgid "This bid cannot be voided."
+msgstr "Esta puja no se puede anular."
+
+#: includes/Bids/BidService.php:371
+msgid "Bids can only be voided while the auction is active."
+msgstr "Las pujas solo se pueden anular mientras la subasta está activa."
+
+#. translators: %s: current price.
+#: includes/Bids/BidService.php:438
+#, php-format
+msgid "The price has changed to %s. Please confirm again."
+msgstr "El precio ha cambiado a %s. Vuelve a confirmarlo."
+
+#: includes/Bids/BidService.php:461
+msgid "Sorry, someone else was faster."
+msgstr "Lo sentimos, otra persona ha sido más rápida."
+
+#: includes/Emails/Catalog.php:26
+msgid "Bidders"
+msgstr "Pujadores"
+
+#: includes/Emails/Catalog.php:27
+msgid "You won (with the payment link, if there is one)"
+msgstr "Has ganado (con el enlace de pago, si lo hay)"
+
+#: includes/Emails/Catalog.php:28
+msgid "Payment reminder"
+msgstr "Recordatorio de pago"
+
+#: includes/Emails/Catalog.php:29
+msgid "Payment deadline expired"
+msgstr "Plazo de pago vencido"
+
+#: includes/Emails/Catalog.php:30
+#: includes/Emails/Catalog.php:45
+msgid "Payment received"
+msgstr "Pago recibido"
+
+#: includes/Emails/Catalog.php:31
+msgid "You have been outbid (forward auction)"
+msgstr "Te han superado (subasta clásica)"
+
+#: includes/Emails/Catalog.php:32
+msgid "You did not win (forward auction)"
+msgstr "No has ganado (subasta clásica)"
+
+#: includes/Emails/Catalog.php:33
+msgid "The auction ends soon (to everyone who has taken part)"
+msgstr "La subasta termina pronto (a todas las personas que han participado)"
+
+#: includes/Emails/Catalog.php:35
+msgid "Providers"
+msgstr "Proveedores"
+
+#: includes/Emails/Catalog.php:36
+msgid "There is a lower offer (reverse auction)"
+msgstr "Hay una oferta más baja (subasta inversa)"
+
+#: includes/Emails/Catalog.php:37
+msgid "Your offer has won / has been chosen"
+msgstr "Tu oferta ha ganado / ha sido elegida"
+
+#: includes/Emails/Catalog.php:38
+msgid "Your offer was not chosen"
+msgstr "Tu oferta no ha sido elegida"
+
+#: includes/Emails/Catalog.php:39
+msgid "Closed without choosing any offer (open offers)"
+msgstr "Cerrada sin elegir ninguna oferta (ofertas libres)"
+
+#: includes/Emails/Catalog.php:41
+msgid "Administration"
+msgstr "Administración"
+
+#: includes/Emails/Catalog.php:42
+msgid "Auction won, pending payment"
+msgstr "Subasta ganada, pendiente de pago"
+
+#: includes/Emails/Catalog.php:43
+msgid "Auction ended without payment (unsold, awarded or pending your choice)"
+msgstr "Subasta terminada sin pago (sin venta, adjudicada o pendiente de que elijas)"
+
+#: includes/Emails/Catalog.php:44
+msgid "Payment not received in time"
+msgstr "Pago no recibido a tiempo"
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:62
+#, php-format
+msgid "The auction has ended: %s"
+msgstr "La subasta ha terminado: %s"
+
+#. translators: 1: user name, 2: auctioned item, 3: winning bid.
+#: includes/Emails/Notifications.php:67
+#, php-format
+msgid "Hello %1$s, the auction for “%2$s” has ended. This time another bid won (%3$s). Thank you for taking part."
+msgstr "Hola, %1$s: la subasta de «%2$s» ha terminado. Esta vez ha ganado otra puja (%3$s). Gracias por participar."
+
+#. translators: 1: user name, 2: auctioned item.
+#: includes/Emails/Notifications.php:74
+#, php-format
+msgid "Hello %1$s, the auction for “%2$s” has ended without a sale because the reserve price was not reached. Thank you for taking part."
+msgstr "Hola, %1$s: la subasta de «%2$s» ha terminado sin venta porque no se ha alcanzado el precio de reserva. Gracias por participar."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:106
+#, php-format
+msgid "The auction ends soon: %s"
+msgstr "La subasta termina pronto: %s"
+
+#. translators: 1: user name, 2: auctioned item, 3: end date.
+#: includes/Emails/Notifications.php:110
+#, php-format
+msgid "Hello %1$s, the auction for “%2$s” ends on %3$s."
+msgstr "Hola, %1$s: la subasta de «%2$s» termina el %3$s."
+
+#: includes/Emails/Notifications.php:116
+msgid "If you want to improve or add an offer, this is the moment."
+msgstr "Si quieres mejorar tu oferta o añadir otra, este es el momento."
+
+#: includes/Emails/Notifications.php:117
+msgid "If you want to bid again, this is the moment."
+msgstr "Si quieres volver a pujar, este es el momento."
+
+#: includes/Emails/Notifications.php:120
+#: includes/Emails/Notifications.php:581
+msgid "View auction"
+msgstr "Ver la subasta"
+
+#: includes/Emails/Notifications.php:147
+#, php-format
+msgid "Your offer has won: %s"
+msgstr "Tu oferta ha ganado: %s"
+
+#: includes/Emails/Notifications.php:149
+#, php-format
+msgid "Your offer has been chosen: %s"
+msgstr "Tu oferta ha sido elegida: %s"
+
+#: includes/Emails/Notifications.php:154
+#, php-format
+msgid "Hello %1$s, your offer for “%2$s” (%3$s) was the lowest and has won."
+msgstr "Hola, %1$s: tu oferta para «%2$s» (%3$s) ha sido la más baja y ha ganado."
+
+#: includes/Emails/Notifications.php:156
+#, php-format
+msgid "Hello %1$s, your offer for “%2$s” (%3$s) has been chosen."
+msgstr "Hola, %1$s: tu oferta para «%2$s» (%3$s) ha sido elegida."
+
+#: includes/Emails/Notifications.php:161
+msgid "We will contact you shortly to arrange the next steps."
+msgstr "Nos pondremos en contacto contigo en breve para concretar los siguientes pasos."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:172
+#, php-format
+msgid "Your offer was not chosen: %s"
+msgstr "Tu oferta no ha sido elegida: %s"
+
+#: includes/Emails/Notifications.php:177
+#, php-format
+msgid "Hello %1$s, thank you for your offer for “%2$s”. This time a lower offer has won."
+msgstr "Hola, %1$s: gracias por tu oferta para «%2$s». Esta vez ha ganado una oferta más baja."
+
+#: includes/Emails/Notifications.php:179
+#, php-format
+msgid "Hello %1$s, thank you for your offer for “%2$s”. This time another offer has been chosen."
+msgstr "Hola, %1$s: gracias por tu oferta para «%2$s». Esta vez se ha elegido otra oferta."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:205
+#, php-format
+msgid "Auction closed: %s"
+msgstr "Subasta cerrada: %s"
+
+#. translators: 1: user name, 2: auctioned item.
+#: includes/Emails/Notifications.php:209
+#, php-format
+msgid "Hello %1$s, thank you for your offer for “%2$s”. The auction has been closed without choosing any offer."
+msgstr "Hola, %1$s: gracias por tu oferta para «%2$s». La subasta se ha cerrado sin elegir ninguna oferta."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:277
+#, php-format
+msgid "There is a lower offer: %s"
+msgstr "Hay una oferta más baja: %s"
+
+#. translators: 1: user name, 2: auctioned item, 3: lowest offer.
+#: includes/Emails/Notifications.php:281
+#, php-format
+msgid "Hello %1$s, someone has sent a lower offer for “%2$s”. The lowest offer is now %3$s."
+msgstr "Hola, %1$s: alguien ha enviado una oferta más baja para «%2$s». Ahora la oferta más baja es de %3$s."
+
+#. translators: %s: end date.
+#: includes/Emails/Notifications.php:288
+#: includes/Emails/Notifications.php:314
+#, php-format
+msgid "The auction ends on %s."
+msgstr "La subasta termina el %s."
+
+#: includes/Emails/Notifications.php:293
+msgid "Improve your offer"
+msgstr "Mejorar mi oferta"
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:303
+#, php-format
+msgid "You have been outbid: %s"
+msgstr "Te han superado: %s"
+
+#. translators: 1: user name, 2: auctioned item, 3: new highest bid.
+#: includes/Emails/Notifications.php:307
+#, php-format
+msgid "Hello %1$s, someone has placed a higher bid on “%2$s”. The highest bid is now %3$s."
+msgstr "Hola, %1$s: alguien ha hecho una puja más alta en «%2$s». Ahora la puja más alta es de %3$s."
+
+#: includes/Emails/Notifications.php:319
+msgid "Bid again"
+msgstr "Volver a pujar"
+
+#. translators: 1: user name, 2: auctioned item, 3: final price.
+#: includes/Emails/Notifications.php:344
+#, php-format
+msgid "Hello %1$s, congratulations! You won the auction for “%2$s” for %3$s."
+msgstr "Hola, %1$s: ¡enhorabuena! Has ganado la subasta de «%2$s» por %3$s."
+
+#. translators: 1: amount, 2: deadline.
+#: includes/Emails/Notifications.php:353
+#, php-format
+msgid "Please pay %1$s before %2$s. After that date the auction may be offered to someone else."
+msgstr "Paga %1$s antes del %2$s. Pasada esa fecha, la subasta se podrá ofrecer a otra persona."
+
+#: includes/Emails/Notifications.php:357
+msgid "You will need to log in with the account you used to bid."
+msgstr "Tendrás que iniciar sesión con la cuenta con la que pujaste."
+
+#: includes/Emails/Notifications.php:359
+msgid "We will contact you shortly to arrange the payment."
+msgstr "Nos pondremos en contacto contigo en breve para concretar el pago."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:365
+#, php-format
+msgid "You won the auction: %s"
+msgstr "Has ganado la subasta: %s"
+
+#: includes/Emails/Notifications.php:368
+#: includes/Emails/Notifications.php:423
+#: templates/auction-card.php:216
+#: templates/my-auctions.php:59
+msgid "Pay now"
+msgstr "Pagar ahora"
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:377
+#, php-format
+msgid "Auction won: %s"
+msgstr "Subasta ganada: %s"
+
+#. translators: 1: auctioned item, 2: winner, 3: price.
+#: includes/Emails/Notifications.php:381
+#, php-format
+msgid "The auction for “%1$s” was won by %2$s for %3$s."
+msgstr "La subasta de «%1$s» la ha ganado %2$s por %3$s."
+
+#. translators: 1: payment method, 2: deadline.
+#: includes/Emails/Notifications.php:388
+#, php-format
+msgid "Payment method: %1$s. Deadline: %2$s."
+msgstr "Método de pago: %1$s. Plazo: %2$s."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:412
+#, php-format
+msgid "Reminder: payment pending for %s"
+msgstr "Recordatorio: pago pendiente de %s"
+
+#. translators: 1: auctioned item, 2: amount, 3: deadline.
+#: includes/Emails/Notifications.php:416
+#, php-format
+msgid "The payment for “%1$s” (%2$s) is still pending. The deadline is %3$s."
+msgstr "El pago de «%1$s» (%2$s) sigue pendiente. El plazo termina el %3$s."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:446
+#, php-format
+msgid "The winner deleted their account: %s"
+msgstr "El ganador ha eliminado su cuenta: %s"
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:449
+#, php-format
+msgid "The account of the winner of “%s” was deleted before paying, so the payment can no longer be completed."
+msgstr "La cuenta del ganador de «%s» se eliminó antes de pagar, así que ya no se puede completar el pago."
+
+#: includes/Emails/Notifications.php:450
+msgid "The auction is now marked as “payment expired” and the pending payment has been cancelled. You can relaunch it or close it without sale from the auction screen."
+msgstr "La subasta queda marcada como «Pago vencido» y se ha cancelado el pago pendiente. Puedes volver a lanzarla o cerrarla sin venta desde la pantalla de la subasta."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:462
+#, php-format
+msgid "Payment deadline expired: %s"
+msgstr "Plazo de pago vencido: %s"
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:465
+#, php-format
+msgid "The deadline to pay for “%s” has expired. If you think this is a mistake, please contact us."
+msgstr "Ha vencido el plazo para pagar «%s». Si crees que es un error, ponte en contacto con nosotros."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:474
+#, php-format
+msgid "Payment not received: %s"
+msgstr "Pago no recibido: %s"
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:477
+#, php-format
+msgid "The winner of “%s” did not pay in time. You can give them a new deadline, relaunch the auction or close it from the auction screen."
+msgstr "El ganador de «%s» no ha pagado a tiempo. Desde la pantalla de la subasta puedes darle un nuevo plazo, volver a lanzarla o cerrarla."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:500
+#: includes/Emails/Notifications.php:512
+#, php-format
+msgid "Payment received: %s"
+msgstr "Pago recibido: %s"
+
+#. translators: 1: amount, 2: auctioned item.
+#: includes/Emails/Notifications.php:503
+#, php-format
+msgid "We have received your payment of %1$s for “%2$s”. Thank you!"
+msgstr "Hemos recibido tu pago de %1$s por «%2$s». ¡Gracias!"
+
+#. translators: 1: amount, 2: auctioned item.
+#: includes/Emails/Notifications.php:515
+#, php-format
+msgid "The winner has paid %1$s for “%2$s”."
+msgstr "El ganador ha pagado %1$s por «%2$s»."
+
+#. translators: 1: auctioned item, 2: provider, 3: offer amount.
+#: includes/Emails/Notifications.php:544
+#, php-format
+msgid "The reverse auction for “%1$s” has ended. The lowest offer, from %2$s, is %3$s."
+msgstr "La subasta inversa de «%1$s» ha terminado. La oferta más baja, de %2$s, es de %3$s."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:551
+#, php-format
+msgid "The auction for “%s” has ended. Choose the winning offer from the auction screen."
+msgstr "La subasta de «%s» ha terminado. Elige la oferta ganadora desde la pantalla de la subasta."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:554
+#, php-format
+msgid "The auction for “%s” ended without a buyer."
+msgstr "La subasta de «%s» ha terminado sin comprador."
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:561
+#, php-format
+msgid "Auction ended: %s"
+msgstr "Subasta terminada: %s"
+
+#: includes/Frontend/Assets.php:66
+msgid "day"
+msgstr "día"
+
+#: includes/Frontend/Assets.php:67
+msgid "days"
+msgstr "días"
+
+#. translators: %s: price.
+#: includes/Frontend/Assets.php:69
+#, php-format
+msgid "Do you want to buy it for %s? This commits you to pay."
+msgstr "¿Quieres comprarlo por %s? Te comprometes a pagarlo."
+
+#. translators: %s: bid amount.
+#: includes/Frontend/Assets.php:71
+#, php-format
+msgid "Do you want to bid %s? If you win, you commit to pay this amount."
+msgstr "¿Quieres pujar %s? Si ganas, te comprometes a pagar este importe."
+
+#. translators: %s: minimum bid.
+#: includes/Frontend/Assets.php:73
+#, php-format
+msgid "The minimum bid is %s."
+msgstr "La puja mínima es de %s."
+
+#. translators: %s: offer amount.
+#: includes/Frontend/Assets.php:75
+#, php-format
+msgid "Do you want to offer %s? If your offer is chosen, you commit to provide it for this amount."
+msgstr "¿Quieres ofertar %s? Si tu oferta es la elegida, te comprometes a dar el servicio por este importe."
+
+#. translators: %s: maximum offer.
+#: includes/Frontend/Assets.php:77
+#, php-format
+msgid "The maximum offer is %s."
+msgstr "La oferta máxima es de %s."
+
+#: includes/Frontend/Assets.php:79
+#: includes/Rest/Routes.php:172
+#: includes/Rest/Routes.php:211
+msgid "Please accept the auction terms."
+msgstr "Acepta las condiciones de la subasta."
+
+#: includes/Frontend/Assets.php:80
+msgid "Something went wrong. Please try again."
+msgstr "Algo ha fallado. Vuelve a intentarlo."
+
+#: includes/Frontend/Assets.php:81
+msgid "Sending…"
+msgstr "Enviando…"
+
+#: includes/Frontend/AuctionView.php:142
+#: includes/Frontend/AuctionView.php:335
+msgid "Current bid"
+msgstr "Puja actual"
+
+#: includes/Frontend/AuctionView.php:180
+#: includes/Frontend/AuctionView.php:334
+#: includes/Frontend/MyAuctions.php:140
+msgid "Lowest offer"
+msgstr "Oferta más baja"
+
+#: includes/Frontend/AuctionView.php:184
+msgid "No offers yet"
+msgstr "Todavía no hay ofertas"
+
+#: includes/Frontend/AuctionView.php:277
+msgid "You"
+msgstr "Tú"
+
+#: includes/Frontend/AuctionView.php:281
+#, php-format
+msgid "Provider %d"
+msgstr "Proveedor %d"
+
+#: includes/Frontend/AuctionView.php:283
+#, php-format
+msgid "Bidder %d"
+msgstr "Pujador %d"
+
+#: includes/Frontend/AuctionView.php:333
+#: templates/auction-card.php:64
+msgid "Current price"
+msgstr "Precio actual"
+
+#: includes/Frontend/AuctionView.php:354
+#, php-format
+msgid "Your offer of %s was the lowest and has won. We will contact you shortly."
+msgstr "Tu oferta de %s ha sido la más baja y ha ganado. Nos pondremos en contacto contigo en breve."
+
+#: includes/Frontend/AuctionView.php:356
+#, php-format
+msgid "The auction has ended. The lowest offer, %s, has won."
+msgstr "La subasta ha terminado. Ha ganado la oferta más baja, de %s."
+
+#: includes/Frontend/AuctionView.php:364
+#, php-format
+msgid "Your offer of %s has been chosen. We will contact you shortly."
+msgstr "Tu oferta de %s ha sido elegida. Nos pondremos en contacto contigo en breve."
+
+#: includes/Frontend/AuctionView.php:365
+msgid "The auction has ended and an offer has been chosen."
+msgstr "La subasta ha terminado y se ha elegido una oferta."
+
+#: includes/Frontend/AuctionView.php:367
+#: includes/Frontend/AuctionView.php:416
+msgid "The auction has ended. The offers are being reviewed."
+msgstr "La subasta ha terminado. Se están revisando las ofertas."
+
+#: includes/Frontend/AuctionView.php:369
+#: includes/Frontend/AuctionView.php:418
+msgid "This auction was cancelled."
+msgstr "Esta subasta se ha cancelado."
+
+#: includes/Frontend/AuctionView.php:372
+msgid "The auction has ended without choosing an offer."
+msgstr "La subasta ha terminado sin elegir ninguna oferta."
+
+#: includes/Frontend/AuctionView.php:373
+msgid "The auction has ended without offers."
+msgstr "La subasta ha terminado sin ofertas."
+
+#: includes/Frontend/AuctionView.php:379
+msgid "Payment received. Thank you!"
+msgstr "Pago recibido. ¡Gracias!"
+
+#. translators: 1: final price, 2: amount to pay, 3: deadline.
+#: includes/Frontend/AuctionView.php:385
+#, php-format
+msgid "You won this auction for %1$s. Please pay %2$s before %3$s."
+msgstr "Has ganado esta subasta por %1$s. Paga %2$s antes del %3$s."
+
+#. translators: %s: final price.
+#: includes/Frontend/AuctionView.php:393
+#, php-format
+msgid "You won this auction for %s. We will contact you to arrange the payment."
+msgstr "Has ganado esta subasta por %s. Nos pondremos en contacto contigo para concretar el pago."
+
+#. translators: %s: final price.
+#: includes/Frontend/AuctionView.php:407
+#, php-format
+msgid "You won this auction for %s."
+msgstr "Has ganado esta subasta por %s."
+
+#: includes/Frontend/AuctionView.php:413
+#, php-format
+msgid "Sold for %s."
+msgstr "Vendida por %s."
+
+#: includes/Frontend/AuctionView.php:414
+msgid "This auction has a winner."
+msgstr "Esta subasta tiene ganador."
+
+#: includes/Frontend/AuctionView.php:421
+msgid "The auction has ended. The reserve price was not reached."
+msgstr "La subasta ha terminado. No se ha alcanzado el precio de reserva."
+
+#: includes/Frontend/AuctionView.php:423
+msgid "This auction ended without a buyer."
+msgstr "Esta subasta ha terminado sin comprador."
+
+#: includes/Frontend/MyAuctions.php:50
+msgid "In progress"
+msgstr "En curso"
+
+#: includes/Frontend/MyAuctions.php:54
+msgid "Won"
+msgstr "Ganadas"
+
+#: includes/Frontend/MyAuctions.php:58
+msgid "Finished"
+msgstr "Terminadas"
+
+#: includes/Frontend/MyAuctions.php:105
+msgid "(deleted)"
+msgstr "(eliminada)"
+
+#. translators: %d: number of offers.
+#: includes/Frontend/MyAuctions.php:123
+#, php-format
+msgid "%d offer"
+msgid_plural "%d offers"
+msgstr[0] "%d oferta"
+msgstr[1] "%d ofertas"
+
+#: includes/Frontend/MyAuctions.php:138
+msgid "Final price"
+msgstr "Precio final"
+
+#: includes/Frontend/MyAuctions.php:140
+msgid "Highest bid"
+msgstr "Puja más alta"
+
+#: includes/Frontend/MyAuctions.php:154
+msgid "Ended"
+msgstr "Terminó"
+
+#: includes/Frontend/MyAuctions.php:172
+msgid "Not started yet."
+msgstr "Todavía no ha empezado."
+
+#: includes/Frontend/MyAuctions.php:178
+#: templates/auction-card.php:132
+msgid "Your offer is the lowest."
+msgstr "Tu oferta es la más baja."
+
+#: includes/Frontend/MyAuctions.php:178
+#: templates/auction-card.php:155
+msgid "You have the highest bid."
+msgstr "Tienes la puja más alta."
+
+#: includes/Frontend/MyAuctions.php:181
+#: templates/auction-card.php:133
+msgid "There is a lower offer than yours."
+msgstr "Hay una oferta más baja que la tuya."
+
+#: includes/Frontend/MyAuctions.php:181
+#: templates/auction-card.php:156
+msgid "You have been outbid."
+msgstr "Te han superado."
+
+#: includes/Frontend/MyAuctions.php:183
+msgid "Offers are sealed. The result will be known when the auction ends."
+msgstr "Las ofertas son cerradas. El resultado se sabrá cuando termine la subasta."
+
+#: includes/Install.php:89
+msgid "Bidder"
+msgstr "Pujador"
+
+#: includes/Payments/ManualGateway.php:30
+msgid "Manual (no online payment)"
+msgstr "Manual (sin pago online)"
+
+#: includes/Payments/ManualGateway.php:56
+msgid "This auction is paid directly to the seller, who will contact you."
+msgstr "Esta subasta se paga directamente al vendedor, que se pondrá en contacto contigo."
+
+#. translators: 1: auctioned post title, 2: auction ID.
+#: includes/Payments/PaymentService.php:111
+#, php-format
+msgid "%1$s (auction #%2$d)"
+msgstr "%1$s (subasta n.º %2$d)"
+
+#. translators: 1: amount charged now, 2: final price.
+#: includes/Payments/PaymentService.php:119
+#, php-format
+msgid "deposit of %1$s out of %2$s"
+msgstr "anticipo de %1$s de un total de %2$s"
+
+#: includes/Payments/PaymentService.php:248
+msgid "This payment link is not valid."
+msgstr "Este enlace de pago no es válido."
+
+#: includes/Payments/PaymentService.php:259
+msgid "This payment link has expired. Please contact us."
+msgstr "Este enlace de pago ha caducado. Ponte en contacto con nosotros."
+
+#: includes/Payments/PaymentService.php:267
+msgid "This payment link belongs to another account. Log in with the account you used to bid."
+msgstr "Este enlace de pago es de otra cuenta. Inicia sesión con la cuenta con la que pujaste."
+
+#: includes/Payments/StripeGateway.php:135
+msgid "Stripe did not return a payment page."
+msgstr "Stripe no ha devuelto ninguna página de pago."
+
+#: includes/Payments/StripeGateway.php:164
+msgid "Stripe is not configured."
+msgstr "Stripe no está configurado."
+
+#: includes/Payments/StripeGateway.php:186
+msgid "Stripe returned an error."
+msgstr "Stripe ha devuelto un error."
+
+#: includes/Payments/WooGateway.php:41
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+#: includes/Payments/WooGateway.php:63
+msgid "Replaced by a new auction payment order."
+msgstr "Sustituido por un nuevo pedido de pago de la subasta."
+
+#. translators: %d: auction ID.
+#: includes/Payments/WooGateway.php:121
+#, php-format
+msgid "Order created by Bidflex for auction #%d."
+msgstr "Pedido creado por Bidflex para la subasta n.º %d."
+
+#: includes/Payments/WooGateway.php:136
+msgid "The payment order is not available. Please contact us."
+msgstr "El pedido de pago no está disponible. Ponte en contacto con nosotros."
+
+#: includes/Payments/WooGateway.php:145
+msgid "Auction payment deadline expired or auction cancelled."
+msgstr "Plazo de pago de la subasta vencido o subasta cancelada."
+
+#: includes/Privacy.php:49
+#: includes/Privacy.php:63
+msgid "Bidflex bids and offers"
+msgstr "Pujas y ofertas de Bidflex"
+
+#: includes/Privacy.php:123
+msgid "Auction bids and offers"
+msgstr "Pujas y ofertas en subastas"
+
+#. translators: %d: number of auctions.
+#: includes/Privacy.php:180
+#, php-format
+msgid "Bids in %d auction were kept because the auction is still running or pending payment or a decision. Erase them again when it is over."
+msgid_plural "Bids in %d auctions were kept because the auctions are still running or pending payment or a decision. Erase them again when they are over."
+msgstr[0] "Se han conservado las pujas de %d subasta porque sigue en marcha o pendiente de pago o de una decisión. Vuelve a borrarlas cuando termine."
+msgstr[1] "Se han conservado las pujas de %d subastas porque siguen en marcha o pendientes de pago o de una decisión. Vuelve a borrarlas cuando terminen."
+
+#: includes/Privacy.php:267
+msgid "This is a description of the data Bidflex stores. Adapt it to your site: the legal wording is your responsibility."
+msgstr "Esta es una descripción de los datos que guarda Bidflex. Adáptala a tu web: la redacción legal es responsabilidad tuya."
+
+#: includes/Privacy.php:268
+msgid "When you bid or send an offer in an auction, we store the amount, the date and time, your user account and, in offers, the comment you write. Other visitors only see the amounts, without names (“Bidder 1”, “Provider 2”…); offer comments are only seen by the site administration. We do not store your IP address."
+msgstr "Cuando pujas o envías una oferta en una subasta, guardamos el importe, la fecha y la hora, tu cuenta de usuario y, en las ofertas, el comentario que escribas. Las demás personas que visitan la web solo ven los importes, sin nombres («Pujador 1», «Proveedor 2»…); los comentarios de las ofertas solo los ve la administración del sitio. No guardamos tu dirección IP."
+
+#: includes/Privacy.php:269
+msgid "If you win, your name and email are used to contact you and, if you pay online, to create the order or the payment session."
+msgstr "Si ganas, usamos tu nombre y tu email para ponernos en contacto contigo y, si pagas online, para crear el pedido o la sesión de pago."
+
+#: includes/Privacy.php:270
+msgid "You can ask for a copy of these data or for them to be erased. On erasure your bids are kept as anonymous amounts, so that the auction history remains correct; bids in auctions that are still running or pending payment are kept until they end."
+msgstr "Puedes pedir una copia de estos datos o que se borren. Al borrarlos, tus pujas se conservan como importes anónimos para que el historial de la subasta siga siendo correcto; las pujas de subastas que siguen en marcha o pendientes de pago se conservan hasta que terminan."
+
+#: includes/Rest/Routes.php:128
+msgid "Please log in to take part."
+msgstr "Inicia sesión para participar."
+
+#: includes/Rest/Routes.php:140
+msgid "Auction not found."
+msgstr "No se ha encontrado la subasta."
+
+#. translators: %s: price.
+#: includes/Rest/Routes.php:189
+#, php-format
+msgid "Done! It is yours for %s. You will receive an email with the next steps."
+msgstr "¡Hecho! Es tuyo por %s. Recibirás un email con los siguientes pasos."
+
+#. translators: 1: bid amount, 2: current bid.
+#: includes/Rest/Routes.php:247
+#, php-format
+msgid "Your bid of %1$s has been placed, but another bidder had a higher automatic bid. The current bid is %2$s."
+msgstr "Tu puja de %1$s se ha registrado, pero otro pujador tenía una puja automática más alta. La puja actual es de %2$s."
+
+#. translators: %s: offer amount.
+#: includes/Rest/Routes.php:249
+#, php-format
+msgid "Your offer of %s has been sent. It is the lowest offer right now."
+msgstr "Se ha enviado tu oferta de %s. Ahora mismo es la oferta más baja."
+
+#. translators: %s: offer amount.
+#: includes/Rest/Routes.php:251
+#, php-format
+msgid "Your offer of %s has been sent."
+msgstr "Se ha enviado tu oferta de %s."
+
+#. translators: %s: bid amount.
+#: includes/Rest/Routes.php:253
+#, php-format
+msgid "Your bid of %s has been placed. You have the highest bid."
+msgstr "Se ha registrado tu puja de %s. Tienes la puja más alta."
+
+#: includes/Scheduler.php:57
+msgid "Every five minutes (Bidflex)"
+msgstr "Cada cinco minutos (Bidflex)"
+
+#. translators: %s: date of the service or event.
+#: templates/auction-card.php:42
+#, php-format
+msgid "For %s"
+msgstr "Para el %s"
+
+#: templates/auction-card.php:52
+msgid "Starts in"
+msgstr "Empieza en"
+
+#: templates/auction-card.php:57
+msgid "Ends in"
+msgstr "Termina en"
+
+#: templates/auction-card.php:67
+msgid "Initial price:"
+msgstr "Precio inicial:"
+
+#: templates/auction-card.php:71
+msgid "Next price drop in"
+msgstr "Próxima bajada de precio en"
+
+#: templates/auction-card.php:78
+msgid "Offers:"
+msgstr "Ofertas:"
+
+#: templates/auction-card.php:82
+msgid "Reserve price not reached yet."
+msgstr "Todavía no se ha alcanzado el precio de reserva."
+
+#: templates/auction-card.php:83
+msgid "Reserve price reached."
+msgstr "Se ha alcanzado el precio de reserva."
+
+#: templates/auction-card.php:91
+msgid "Log in to take part"
+msgstr "Inicia sesión para participar"
+
+#: templates/auction-card.php:93
+msgid "Create an account"
+msgstr "Crear una cuenta"
+
+#. translators: %s: link to the auction terms.
+#: templates/auction-card.php:114
+#, php-format
+msgid "I accept the %s."
+msgstr "Acepto las %s."
+
+#: templates/auction-card.php:115
+msgid "auction terms"
+msgstr "condiciones de la subasta"
+
+#: templates/auction-card.php:123
+msgid "Buy it for"
+msgstr "Comprar por"
+
+#: templates/auction-card.php:135
+msgid "Offers are sealed: nobody else sees your amount. You can send more than one offer, for example for different options."
+msgstr "Las ofertas son cerradas: nadie más ve tu importe. Puedes enviar más de una oferta, por ejemplo para opciones diferentes."
+
+#: templates/auction-card.php:137
+msgid "Offers you can still send:"
+msgstr "Ofertas que todavía puedes enviar:"
+
+#: templates/auction-card.php:141
+msgid "Your offer"
+msgstr "Tu oferta"
+
+#: templates/auction-card.php:144
+msgid "Maximum budget:"
+msgstr "Presupuesto máximo:"
+
+#: templates/auction-card.php:144
+msgid "Maximum offer:"
+msgstr "Oferta máxima:"
+
+#: templates/auction-card.php:146
+msgid "Comment (optional)"
+msgstr "Comentario (opcional)"
+
+#: templates/auction-card.php:148
+msgid "What your offer includes, delivery times… Only the organiser sees it."
+msgstr "Qué incluye tu oferta, plazos de entrega… Solo lo ve quien organiza la subasta."
+
+#: templates/auction-card.php:150
+msgid "Send offer"
+msgstr "Enviar oferta"
+
+#: templates/auction-card.php:158
+msgid "Your bid"
+msgstr "Tu puja"
+
+#: templates/auction-card.php:161
+msgid "Place bid"
+msgstr "Pujar"
+
+#: templates/auction-card.php:164
+msgid "Minimum bid:"
+msgstr "Puja mínima:"
+
+#: templates/auction-card.php:184
+msgid "Your offers"
+msgstr "Tus ofertas"
+
+#: templates/auction-card.php:199
+msgid "Bid history"
+msgstr "Historial de pujas"
+
+#: templates/auction-card.php:200
+msgid "No bids yet. Be the first!"
+msgstr "Todavía no hay pujas. ¡Sé la primera persona en pujar!"
+
+#: templates/auction-list.php:15
+msgid "There are no auctions right now."
+msgstr "Ahora mismo no hay subastas."
+
+#: templates/my-auctions.php:23
+msgid "Log in to see your auctions."
+msgstr "Inicia sesión para ver tus subastas."
+
+#: templates/my-auctions.php:25
+msgid "You have not taken part in any auction yet."
+msgstr "Todavía no has participado en ninguna subasta."
+
+#: templates/my-auctions.php:48
+msgid "Yours"
+msgstr "Tu participación"
+
+#: assets/js/blocks-editor.js:37
+msgid "Post ID"
+msgstr "ID del contenido"
+
+#: assets/js/blocks-editor.js:38
+msgid "Leave empty to show the auctions of the current post."
+msgstr "Déjalo vacío para mostrar las subastas del contenido actual."
+
+#: assets/js/blocks-editor.js:46
+msgid "Show"
+msgstr "Mostrar"
+
+#: assets/js/blocks-editor.js:49
+msgid "Scheduled and active auctions"
+msgstr "Subastas programadas y activas"
+
+#: assets/js/blocks-editor.js:50
+msgid "All auctions, including finished ones"
+msgstr "Todas las subastas, también las terminadas"
+
+#: assets/js/blocks-editor.js:62
+msgid "Auctions of this post will appear here."
+msgstr "Aquí aparecerán las subastas de este contenido."
+
+#: assets/js/blocks-editor.js:78
+msgid "The auctions of the logged-in user will appear here."
+msgstr "Aquí aparecerán las subastas del usuario que ha iniciado sesión."
+
+#: assets/js/blocks-editor.js:100
+msgid "Auction ID"
+msgstr "ID de la subasta"
+
+#: assets/js/blocks-editor.js:101
+msgid "You can see the ID in Bidflex → All auctions."
+msgstr "Puedes ver el ID en Bidflex → Todas las subastas."
+
+#: assets/js/blocks-editor.js:114
+msgid "This auction is not published or does not exist."
+msgstr "Esta subasta no está publicada o no existe."
+
+#: assets/js/blocks-editor.js:116
+msgid "Enter the auction ID in the block settings."
+msgstr "Escribe el ID de la subasta en los ajustes del bloque."
+
+#: blocks/auction/block.json
+msgctxt "block title"
+msgid "Single auction"
+msgstr "Una subasta"
+
+#: blocks/auction/block.json
+msgctxt "block description"
+msgid "One auction, chosen by its ID."
+msgstr "Una subasta, elegida por su ID."
+
+#: blocks/auction/block.json
+#: blocks/auctions/block.json
+#: blocks/my-auctions/block.json
+msgctxt "block keyword"
+msgid "auction"
+msgstr "subasta"
+
+#: blocks/auction/block.json
+#: blocks/auctions/block.json
+msgctxt "block keyword"
+msgid "bid"
+msgstr "puja"
+
+#: blocks/auction/block.json
+#: blocks/auctions/block.json
+#: blocks/my-auctions/block.json
+msgctxt "block keyword"
+msgid "bidflex"
+msgstr "bidflex"
+
+#: blocks/auctions/block.json
+msgctxt "block title"
+msgid "Auctions"
+msgstr "Subastas"
+
+#: blocks/auctions/block.json
+msgctxt "block description"
+msgid "Auctions of the current post, or of another post."
+msgstr "Subastas del contenido actual o de otro contenido."
+
+#: blocks/my-auctions/block.json
+msgctxt "block title"
+msgid "My auctions"
+msgstr "Mis subastas"
+
+#: blocks/my-auctions/block.json
+msgctxt "block description"
+msgid "The auctions the logged-in user has taken part in: in progress, won (with the payment link) and finished."
+msgstr "Las subastas en las que ha participado el usuario que ha iniciado sesión: en curso, ganadas (con el enlace de pago) y terminadas."
+
+#: blocks/my-auctions/block.json
+msgctxt "block keyword"
+msgid "account"
+msgstr "cuenta"

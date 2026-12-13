@@ -68,6 +68,22 @@
 		},
 	} );
 
+	wp.blocks.registerBlockType( 'bidflex/my-auctions', {
+		edit: function () {
+			return el(
+				'div',
+				useBlockProps(),
+				el( ServerSideRender, {
+					block: 'bidflex/my-auctions',
+					EmptyResponsePlaceholder: placeholder( __( 'The auctions of the logged-in user will appear here.', 'bidflex' ) ),
+				} )
+			);
+		},
+		save: function () {
+			return null;
+		},
+	} );
+
 	wp.blocks.registerBlockType( 'bidflex/auction', {
 		edit: function ( props ) {
 			var a = props.attributes;

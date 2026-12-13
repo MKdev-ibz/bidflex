@@ -12,7 +12,7 @@ use Bidflex\Auction\Auction;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * [bidflex_auctions post_id="" show="current|all"] and [bidflex_auction id=""].
+ * [bidflex_auctions post_id="" show="current|all"], [bidflex_auction id=""] and [bidflex_my_auctions].
  */
 final class Shortcodes {
 
@@ -29,6 +29,7 @@ final class Shortcodes {
 	public function register(): void {
 		add_shortcode( 'bidflex_auctions', array( $this, 'auctions' ) );
 		add_shortcode( 'bidflex_auction', array( $this, 'auction' ) );
+		add_shortcode( 'bidflex_my_auctions', array( $this, 'my_auctions' ) );
 	}
 
 	/**
@@ -62,5 +63,12 @@ final class Shortcodes {
 		$atts    = shortcode_atts( array( 'id' => 0 ), $atts, 'bidflex_auction' );
 		$auction = Auction::get( absint( $atts['id'] ) );
 		return $auction ? Renderer::auction( $auction ) : '';
+	}
+
+	/**
+	 * Auctions of the current user.
+	 */
+	public function my_auctions(): string {
+		return MyAuctions::render( get_current_user_id() );
 	}
 }

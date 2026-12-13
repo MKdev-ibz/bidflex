@@ -1,5 +1,5 @@
 /**
- * Bidflex auction cards: live state, countdowns and the Dutch "buy it" button.
+ * Bidflex auction cards: live state, countdowns, the Dutch "buy it" button and the bid / offer form.
  *
  * Relies on the data-bidfx-* attributes of templates/auction-card.php.
  *
@@ -76,6 +76,19 @@
 		}
 	}
 
+	// Forward: amount below the minimum. Reverse: amount above the maximum (if any).
+	function outOfRange( cents, rules ) {
+		if ( undefined !== rules.min ) {
+			return cents < rules.min;
+		}
+		return null !== rules.max && undefined !== rules.max && cents > rules.max;
+	}
+
+	// Value suggested in the amount field.
+	function suggested( rules ) {
+		return ( undefined !== rules.min ? rules.min_input : rules.max_input ) || '';
+	}
+
 	function request( path, options ) {
 		options = options || {};
 		var headers = { Accept: 'application/json' };
@@ -133,6 +146,16 @@
 				this.amountTouched = true;
 			}.bind( this ) );
 		}
+		// Add-ons can push fresh data (e.g. after their own request) or ask for a refresh.
+		el.addEventListener( 'bidfx:apply', function ( event ) {
+			if ( event.detail ) {
+				this.apply( event.detail );
+			}
+		}.bind( this ) );
+		el.addEventListener( 'bidfx:refresh', function () {
+			this.lastFetch = 0;
+			this.refresh();
+		}.bind( this ) );
 	}
 
 	Card.prototype.now = function () {
@@ -168,6 +191,9 @@
 		if ( data.history ) {
 			this.renderHistory( data.history );
 		}
+		if ( data.mine ) {
+			this.renderMine( data.mine );
+		}
 		this.setText( 'bids_count', String( data.bids_count ) );
 		this.setText( 'result', data.result || '' );
 
@@ -183,6 +209,7 @@
 			next.hidden = ! data.next_drop;
 		}
 		this.tick();
+		this.el.dispatchEvent( new CustomEvent( 'bidfx:update', { detail: data } ) );
 	};
 
 	// Forward auction: minimum bid, reserve and the user's position.
@@ -190,11 +217,22 @@
 		var bid = data.bid;
 		var status = data.user ? data.user.status : '';
 
-		this.setText( 'min_bid', bid.min_formatted );
+		var limit = this.el.querySelector( '[data-bidfx-limit]' );
+		var left = this.el.querySelector( '[data-bidfx-left]' );
 
-		// Keep what the user is typing; otherwise suggest the new minimum.
-		if ( this.amount && ( ! this.amountTouched || parseAmount( this.amount.value ) < bid.min ) && document.activeElement !== this.amount ) {
-			this.amount.value = bid.min_input;
+		this.setText( 'min_bid', bid.min_formatted || '' );
+		this.setText( 'max_offer', bid.max_formatted || '' );
+		if ( limit ) {
+			limit.hidden = null === bid.max || undefined === bid.max;
+		}
+		if ( left ) {
+			left.hidden = null === bid.offers_left || undefined === bid.offers_left;
+			this.setText( 'offers_left', String( bid.offers_left ) );
+		}
+
+		// Keep what the user is typing; otherwise suggest the new limit.
+		if ( this.amount && ( ! this.amountTouched || outOfRange( parseAmount( this.amount.value ), bid ) ) && document.activeElement !== this.amount ) {
+			this.amount.value = suggested( bid );
 			this.amountTouched = false;
 		}
 
@@ -203,6 +241,29 @@
 		} );
 		this.el.querySelectorAll( '[data-bidfx-you]' ).forEach( function ( node ) {
 			node.hidden = node.getAttribute( 'data-bidfx-you' ) !== status;
+		} );
+	};
+
+	// Open offers: the user's own offers (sealed for everyone else).
+	Card.prototype.renderMine = function ( rows ) {
+		var box = this.el.querySelector( '[data-bidfx-mine-box]' );
+		var list = this.el.querySelector( '[data-bidfx-mine]' );
+		if ( ! box || ! list ) {
+			return;
+		}
+		if ( ! rows.length ) {
+			box.hidden = true;
+		}
+		list.textContent = '';
+		rows.forEach( function ( row ) {
+			var li = document.createElement( 'li' );
+			[ [ 'bidder', row.time ], [ 'amount', row.amount ], [ 'time', row.note ] ].forEach( function ( part ) {
+				var span = document.createElement( 'span' );
+				span.className = 'bidfx-history__' + part[ 0 ];
+				span.textContent = part[ 1 ];
+				li.appendChild( span );
+			} );
+			list.appendChild( li );
 		} );
 	};
 
@@ -335,7 +396,9 @@
 		var submit = this.form.querySelector( '[type="submit"]' );
 		var raw = this.amount.value;
 		var cents = parseAmount( raw );
-		var min = this.data.bid ? this.data.bid.min : 0;
+		var rules = this.data.bid || {};
+		var note = this.el.querySelector( '[data-bidfx-note]' );
+		var isOffer = 'reverse' === this.data.type || 'offers' === this.data.type;
 
 		event.preventDefault();
 		if ( this.busy ) {
@@ -351,12 +414,12 @@
 			this.amount.focus();
 			return;
 		}
-		if ( cents < min ) {
-			this.say( cfg.i18n.tooLow.replace( '%s', this.data.bid.min_formatted ), true );
+		if ( outOfRange( cents, rules ) ) {
+			this.say( isOffer ? cfg.i18n.tooHigh.replace( '%s', rules.max_formatted ) : cfg.i18n.tooLow.replace( '%s', rules.min_formatted ), true );
 			this.amount.focus();
 			return;
 		}
-		if ( ! window.confirm( cfg.i18n.confirmBid.replace( '%s', formatAmount( cents ) ) ) ) {
+		if ( ! window.confirm( ( isOffer ? cfg.i18n.confirmOffer : cfg.i18n.confirmBid ).replace( '%s', formatAmount( cents ) ) ) ) {
 			return;
 		}
 
@@ -366,17 +429,20 @@
 
 		request( 'auctions/' + this.id + '/bids', {
 			method: 'POST',
-			body: { amount: raw, terms: !! terms },
+			body: { amount: raw, terms: !! terms, note: note ? note.value : '' },
 		} ).then( function ( res ) {
 			var auction = res.ok ? res.json.auction : ( res.json.data && res.json.data.auction );
 			self.amountTouched = false;
 			if ( auction ) {
 				self.apply( auction );
 				if ( auction.bid ) {
-					self.amount.value = auction.bid.min_input;
+					self.amount.value = suggested( auction.bid );
 				}
 			}
 			if ( res.ok && res.json.success ) {
+				if ( note ) {
+					note.value = '';
+				}
 				self.say( res.json.message );
 			} else {
 				self.say( res.json.message || cfg.i18n.error, true );
@@ -426,6 +492,9 @@
 			}
 		} );
 	}
+
+	// Shared with add-ons (same nonce handling).
+	window.bidfxRequest = request;
 
 	if ( 'loading' === document.readyState ) {
 		document.addEventListener( 'DOMContentLoaded', init );

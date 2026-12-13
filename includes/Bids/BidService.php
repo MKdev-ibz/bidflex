@@ -11,6 +11,7 @@ use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
 use Bidflex\Auction\Types\ForwardType;
+use Bidflex\Auction\Types\OffersType;
 use Bidflex\Auction\Types\ReverseType;
 use Bidflex\Lock;
 use Bidflex\Money;
@@ -150,16 +151,17 @@ final class BidService {
 	const NOTE_MAX = 1000;
 
 	/**
-	 * Sends an offer to a reverse auction.
+	 * Sends an offer to a reverse auction (must beat the lowest offer) or to an
+	 * open-offers auction (any amount within the budget, several per provider).
 	 *
-	 * @param Auction $auction Reverse auction.
+	 * @param Auction $auction Reverse or open-offers auction.
 	 * @param int     $user_id Provider.
 	 * @param int     $amount  Amount in cents.
 	 * @param string  $note    Optional comment (what is included, terms…).
 	 * @return array{bid_id:int,amount:int,previous:object|null}|\WP_Error
 	 */
 	public static function place_offer( Auction $auction, int $user_id, int $amount, string $note = '' ) {
-		if ( 'reverse' !== $auction->type() ) {
+		if ( ! Permissions::is_offer_type( $auction->type() ) ) {
 			return new \WP_Error( 'bidfx_wrong_type', __( 'This auction does not accept this action.', 'bidflex' ), array( 'status' => 400 ) );
 		}
 		if ( ! Permissions::can_bid( $auction, $user_id ) ) {
@@ -193,16 +195,32 @@ final class BidService {
 				return new \WP_Error( 'bidfx_not_active', __( 'Sorry, this auction is no longer active.', 'bidflex' ), array( 'status' => 409 ) );
 			}
 
-			$leading = BidRepository::leading( $id, 'ASC' );
-			$max     = ReverseType::max_offer( $auction, $leading );
+			$open    = 'offers' === $auction->type();
+			$leading = $open ? null : BidRepository::leading( $id, 'ASC' );
+			$max     = $open ? self::budget( $auction ) : ReverseType::max_offer( $auction, $leading );
+
+			if ( $open ) {
+				$limit = OffersType::max_per_provider( $auction );
+				if ( $limit > 0 && count( OffersType::offers_of( $id, $user_id ) ) >= $limit ) {
+					return new \WP_Error(
+						'bidfx_offer_limit',
+						/* translators: %d: maximum number of offers. */
+						sprintf( _n( 'You can send up to %d offer to this auction.', 'You can send up to %d offers to this auction.', $limit, 'bidflex' ), $limit ),
+						array( 'status' => 409 )
+					);
+				}
+			}
 
 			if ( null !== $max && $amount > $max ) {
 				return new \WP_Error(
 					'bidfx_too_high',
-					$max > 0
+					$open
+						/* translators: %s: maximum budget. */
+						? sprintf( __( 'The maximum budget is %s.', 'bidflex' ), Money::format( $max ) )
+						: ( $max > 0
 						/* translators: %s: maximum offer. */
 						? sprintf( __( 'The maximum offer is now %s.', 'bidflex' ), Money::format( $max ) )
-						: __( 'No lower offer is possible.', 'bidflex' ),
+						: __( 'No lower offer is possible.', 'bidflex' ) ),
 					array(
 						'status'  => 409,
 						'max_bid' => $max,
@@ -252,7 +270,17 @@ final class BidService {
 	}
 
 	/**
-	 * The admin chooses the winning offer of a reverse auction that has ended.
+	 * Maximum budget of an auction (null = no limit).
+	 *
+	 * @param Auction $auction Auction.
+	 */
+	private static function budget( Auction $auction ): ?int {
+		$budget = $auction->amount( 'start_price' );
+		return $budget > 0 ? $budget : null;
+	}
+
+	/**
+	 * The admin chooses the winning offer of an open-offers auction that has ended.
 	 *
 	 * @param int $auction_id Auction ID.
 	 * @param int $bid_id     Chosen offer.
@@ -281,7 +309,7 @@ final class BidService {
 		}
 
 		/**
-		 * Fires after the admin chooses the winning offer of a reverse auction.
+		 * Fires after the admin chooses the winning offer of an open-offers auction.
 		 *
 		 * @param int    $auction_id Auction ID.
 		 * @param object $bid        Chosen offer.
@@ -292,7 +320,7 @@ final class BidService {
 	}
 
 	/**
-	 * Closes a reverse auction without choosing any offer.
+	 * Closes an open-offers auction without choosing any offer.
 	 *
 	 * @param int $auction_id Auction ID.
 	 * @return true|\WP_Error
@@ -311,7 +339,7 @@ final class BidService {
 		}
 
 		/**
-		 * Fires after a reverse auction is closed without choosing an offer.
+		 * Fires after an open-offers auction is closed without choosing an offer.
 		 *
 		 * @param int $auction_id Auction ID.
 		 */

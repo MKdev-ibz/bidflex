@@ -9,6 +9,7 @@ namespace Bidflex\Admin;
 
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\Types\Registry;
+use Bidflex\Emails\Catalog;
 use Bidflex\Payments\PaymentService;
 use Bidflex\Payments\StripeGateway;
 use Bidflex\Settings;
@@ -50,6 +51,7 @@ final class SettingsPage {
 				'participation' => __( 'Participation', 'bidflex' ),
 				'dutch'         => __( 'Dutch auction', 'bidflex' ),
 				'payments'      => __( 'Payments', 'bidflex' ),
+				'emails'        => __( 'Emails', 'bidflex' ),
 				'advanced'      => __( 'Advanced', 'bidflex' ),
 			)
 		);
@@ -116,6 +118,7 @@ final class SettingsPage {
 		// Participation.
 		add_settings_section( 'bidfx_participation', '', '__return_false', 'bidfx-participation' );
 		add_settings_field( 'bid_permission', __( 'Who can bid', 'bidflex' ), array( $this, 'field_bid_permission' ), 'bidfx-participation', 'bidfx_participation' );
+		add_settings_field( 'account_tab', __( '“My auctions”', 'bidflex' ), array( $this, 'field_account_tab' ), 'bidfx-participation', 'bidfx_participation' );
 		add_settings_field(
 			'poll_interval',
 			__( 'Live update every', 'bidflex' ),
@@ -126,10 +129,10 @@ final class SettingsPage {
 				'key'    => 'poll_interval',
 				'type'   => 'number',
 				'value'  => $s['poll_interval'],
-				'min'    => 2,
-				'max'    => 60,
+				'min'    => 5,
+				'max'    => 120,
 				'suffix' => __( 'seconds', 'bidflex' ),
-				'help'   => __( 'How often open auction pages ask for the current price and bids.', 'bidflex' ),
+				'help'   => __( 'How often open auction pages check for new bids from other people. In the last two minutes of an auction they check every 5 seconds. Countdowns and Dutch price drops do not depend on this value.', 'bidflex' ),
 			)
 		);
 
@@ -189,6 +192,26 @@ final class SettingsPage {
 		);
 		add_settings_field( 'stripe', __( 'Stripe', 'bidflex' ), array( $this, 'field_stripe' ), 'bidfx-payments', 'bidfx_payments' );
 
+		// Emails.
+		add_settings_section( 'bidfx_emails', '', array( $this, 'emails_intro' ), 'bidfx-emails' );
+		add_settings_field( 'emails_off', __( 'Emails sent', 'bidflex' ), array( $this, 'field_emails' ), 'bidfx-emails', 'bidfx_emails' );
+		add_settings_field(
+			'ending_soon_minutes',
+			__( '“Ends soon” email', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-emails',
+			'bidfx_emails',
+			array(
+				'key'    => 'ending_soon_minutes',
+				'type'   => 'number',
+				'value'  => $s['ending_soon_minutes'],
+				'min'    => 0,
+				'max'    => 10080,
+				'suffix' => __( 'minutes before the end', 'bidflex' ),
+				'help'   => __( 'Sent once to everyone who has bid or sent an offer. 0 = never. Dutch auctions do not send it.', 'bidflex' ),
+			)
+		);
+
 		// Advanced.
 		add_settings_section( 'bidfx_advanced', '', '__return_false', 'bidfx-advanced' );
 		add_settings_field( 'delete_data', __( 'Uninstall', 'bidflex' ), array( $this, 'field_delete_data' ), 'bidfx-advanced', 'bidfx_advanced' );
@@ -234,7 +257,15 @@ final class SettingsPage {
 			case 'participation':
 				$permission            = sanitize_key( $input['bid_permission'] ?? '' );
 				$out['bid_permission'] = in_array( $permission, array( 'any', 'capability' ), true ) ? $permission : 'any';
-				$out['poll_interval']  = min( 60, max( 2, absint( $input['poll_interval'] ?? 5 ) ) );
+				$out['poll_interval']  = min( 120, max( 5, absint( $input['poll_interval'] ?? 30 ) ) );
+				$out['account_tab']    = ! empty( $input['account_tab'] );
+				break;
+
+			case 'emails':
+				// Checked boxes are the emails that stay on.
+				$on                         = array_map( 'sanitize_key', (array) ( $input['emails_on'] ?? array() ) );
+				$out['emails_off']          = array_values( array_diff( Catalog::ids(), $on ) );
+				$out['ending_soon_minutes'] = min( 10080, absint( $input['ending_soon_minutes'] ?? 60 ) );
 				break;
 
 			case 'dutch':
@@ -374,6 +405,47 @@ final class SettingsPage {
 			);
 		}
 		echo '</fieldset><p class="description">' . esc_html__( 'New auctions use this type. Existing auctions keep their own type until they finish.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * Intro of the Emails tab.
+	 */
+	public function emails_intro(): void {
+		echo '<p>' . esc_html__( 'Choose which emails the plugin sends. They use a simple HTML template that you can override in your theme (your-theme/bidflex/email.php).', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * One checkbox per email, grouped by recipient.
+	 */
+	public function field_emails(): void {
+		$off = (array) Settings::get( 'emails_off' );
+		foreach ( Catalog::groups() as $group => $emails ) {
+			echo '<fieldset class="bidfx-emails"><legend><strong>' . esc_html( $group ) . '</strong></legend>';
+			foreach ( (array) $emails as $id => $label ) {
+				printf(
+					'<label><input type="checkbox" name="%1$s[emails_on][]" value="%2$s" %3$s> %4$s</label><br>',
+					esc_attr( Settings::OPTION ),
+					esc_attr( $id ),
+					checked( ! in_array( $id, $off, true ), true, false ),
+					esc_html( $label )
+				);
+			}
+			echo '</fieldset>';
+		}
+		echo '<p class="description">' . esc_html__( 'If you turn off “You won”, the winner will not receive the payment link: send it yourself or use “Resend payment email” on the auction screen.', 'bidflex' ) . '</p>';
+	}
+
+	/**
+	 * "My auctions" tab in the WooCommerce account.
+	 */
+	public function field_account_tab(): void {
+		printf(
+			'<label><input type="checkbox" name="%1$s[account_tab]" value="1" %2$s> %3$s</label>',
+			esc_attr( Settings::OPTION ),
+			checked( (bool) Settings::get( 'account_tab' ), true, false ),
+			esc_html__( 'Add an “Auctions” tab to the WooCommerce “My account” page', 'bidflex' )
+		);
+		echo '<p class="description">' . esc_html__( 'Without WooCommerce, put the [bidflex_my_auctions] shortcode or the “My auctions” block on any page.', 'bidflex' ) . '</p>';
 	}
 
 	/**
