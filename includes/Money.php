@@ -31,6 +31,74 @@ final class Money {
 	}
 
 	/**
+	 * Parses an amount typed by a visitor, with or without thousands separators
+	 * ("1.250,50", "1,250.50", "1250,5", "1 250", "€ 1.250").
+	 *
+	 * Rules: when both "." and "," appear, the last one is the decimal separator.
+	 * When only one appears, it is a thousands separator if it repeats or is
+	 * followed by exactly three digits; otherwise it is the decimal separator.
+	 *
+	 * @param string $value Raw value.
+	 * @return int|null Cents, or null when empty or invalid.
+	 */
+	public static function parse( string $value ): ?int {
+		$value = (string) preg_replace( '/[^\d.,]/u', '', $value );
+		if ( '' === $value ) {
+			return null;
+		}
+
+		$dot   = strrpos( $value, '.' );
+		$comma = strrpos( $value, ',' );
+
+		if ( false !== $dot && false !== $comma ) {
+			$decimal = $dot > $comma ? '.' : ',';
+		} elseif ( false !== $dot || false !== $comma ) {
+			$sep     = false !== $dot ? '.' : ',';
+			$after   = substr( $value, (int) strrpos( $value, $sep ) + 1 );
+			$decimal = ( substr_count( $value, $sep ) > 1 || 3 === strlen( $after ) ) ? '' : $sep;
+		} else {
+			$decimal = '';
+		}
+
+		$thousands = array_diff( array( '.', ',' ), array( $decimal ) );
+		$value     = str_replace( $thousands, '', $value );
+
+		return self::to_cents( $value );
+	}
+
+	/**
+	 * Currency format for the browser (mirrors format()).
+	 *
+	 * @return array{symbol:string,position:string,thousand:string,decimal:string}
+	 */
+	public static function js_config(): array {
+		if ( function_exists( 'get_woocommerce_currency_symbol' ) ) {
+			return array(
+				'symbol'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+				'position' => (string) get_option( 'woocommerce_currency_pos', 'left' ),
+				'thousand' => wc_get_price_thousand_separator(),
+				'decimal'  => wc_get_price_decimal_separator(),
+			);
+		}
+		return array(
+			'symbol'   => (string) Settings::get( 'currency_symbol' ),
+			'position' => (string) Settings::get( 'currency_position' ),
+			'thousand' => (string) Settings::get( 'thousand_sep' ),
+			'decimal'  => (string) Settings::get( 'decimal_sep' ),
+		);
+	}
+
+	/**
+	 * Cents in the shop's own number format, without symbol ("1.250,50"), for inputs.
+	 *
+	 * @param int $cents Amount.
+	 */
+	public static function to_local_input( int $cents ): string {
+		$cfg = self::js_config();
+		return number_format( $cents / 100, 2, $cfg['decimal'], $cfg['thousand'] );
+	}
+
+	/**
 	 * Cents to the "1234.56" form used by number inputs.
 	 *
 	 * @param int $cents Amount.
@@ -45,29 +113,18 @@ final class Money {
 	 * @param int $cents Amount.
 	 */
 	public static function format( int $cents ): string {
-		if ( function_exists( 'get_woocommerce_currency_symbol' ) ) {
-			$symbol   = html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' );
-			$position = (string) get_option( 'woocommerce_currency_pos', 'left' );
-			$thousand = wc_get_price_thousand_separator();
-			$decimal  = wc_get_price_decimal_separator();
-		} else {
-			$symbol   = (string) Settings::get( 'currency_symbol' );
-			$position = (string) Settings::get( 'currency_position' );
-			$thousand = (string) Settings::get( 'thousand_sep' );
-			$decimal  = (string) Settings::get( 'decimal_sep' );
-		}
+		$cfg    = self::js_config();
+		$number = number_format( $cents / 100, 2, $cfg['decimal'], $cfg['thousand'] );
 
-		$number = number_format( $cents / 100, 2, $decimal, $thousand );
-
-		switch ( $position ) {
+		switch ( $cfg['position'] ) {
 			case 'left':
-				return $symbol . $number;
+				return $cfg['symbol'] . $number;
 			case 'left_space':
-				return $symbol . ' ' . $number;
+				return $cfg['symbol'] . ' ' . $number;
 			case 'right':
-				return $number . $symbol;
+				return $number . $cfg['symbol'];
 			default:
-				return $number . ' ' . $symbol;
+				return $number . ' ' . $cfg['symbol'];
 		}
 	}
 }

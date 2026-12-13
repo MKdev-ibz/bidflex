@@ -29,6 +29,53 @@
 		return d > 0 ? d + ' ' + ( 1 === d ? cfg.i18n.day : cfg.i18n.days ) + ' ' + time : time;
 	}
 
+	/**
+	 * Amount typed by the user to cents. Same rules as Money::parse() in PHP:
+	 * with both "." and ",", the last one is the decimal separator; with only one,
+	 * it separates thousands if it repeats or is followed by exactly 3 digits.
+	 */
+	function parseAmount( value ) {
+		var v = String( value ).replace( /[^\d.,]/g, '' );
+		var dot, comma, sep, decimal, after, parts;
+		if ( ! v ) {
+			return 0;
+		}
+		dot = v.lastIndexOf( '.' );
+		comma = v.lastIndexOf( ',' );
+		if ( dot > -1 && comma > -1 ) {
+			decimal = dot > comma ? '.' : ',';
+		} else if ( dot > -1 || comma > -1 ) {
+			sep = dot > -1 ? '.' : ',';
+			after = v.slice( v.lastIndexOf( sep ) + 1 );
+			decimal = ( v.split( sep ).length > 2 || 3 === after.length ) ? '' : sep;
+		} else {
+			decimal = '';
+		}
+		v = v.replace( decimal === '.' ? /,/g : ( decimal === ',' ? /\./g : /[.,]/g ), '' ).replace( ',', '.' );
+		if ( ! /^\d+(\.\d{1,2})?$/.test( v ) ) {
+			return 0;
+		}
+		parts = v.split( '.' );
+		return parseInt( parts[ 0 ], 10 ) * 100 + parseInt( ( ( parts[ 1 ] || '' ) + '00' ).slice( 0, 2 ), 10 );
+	}
+
+	// Cents to the shop's currency format (mirrors Money::format()).
+	function formatAmount( cents ) {
+		var c = cfg.currency || {};
+		var whole = String( Math.floor( cents / 100 ) ).replace( /\B(?=(\d{3})+(?!\d))/g, c.thousand || '' );
+		var number = whole + ( c.decimal || '.' ) + ( '0' + ( cents % 100 ) ).slice( -2 );
+		switch ( c.position ) {
+			case 'left':
+				return c.symbol + number;
+			case 'left_space':
+				return c.symbol + ' ' + number;
+			case 'right':
+				return number + c.symbol;
+			default:
+				return number + ' ' + ( c.symbol || '' );
+		}
+	}
+
 	function request( path, options ) {
 		options = options || {};
 		var headers = { Accept: 'application/json' };
@@ -67,6 +114,9 @@
 		this.busy = false;
 		this.message = el.querySelector( '[data-bidfx-message]' );
 		this.button = el.querySelector( '[data-bidfx-accept]' );
+		this.form = el.querySelector( '[data-bidfx-bid-form]' );
+		this.amount = el.querySelector( '[data-bidfx-amount]' );
+		this.amountTouched = false;
 		try {
 			this.data = JSON.parse( el.getAttribute( 'data-bidfx-state' ) || '{}' );
 		} catch ( e ) {
@@ -74,6 +124,14 @@
 		}
 		if ( this.button ) {
 			this.button.addEventListener( 'click', this.accept.bind( this ) );
+		}
+		if ( this.form ) {
+			this.form.addEventListener( 'submit', this.bid.bind( this ) );
+		}
+		if ( this.amount ) {
+			this.amount.addEventListener( 'input', function () {
+				this.amountTouched = true;
+			}.bind( this ) );
 		}
 	}
 
@@ -100,6 +158,15 @@
 		if ( data.price ) {
 			this.setText( 'price', data.price.current_formatted );
 			this.setText( 'initial', data.price.initial_formatted );
+			if ( data.price.label ) {
+				this.setText( 'price_label', data.price.label );
+			}
+		}
+		if ( data.bid ) {
+			this.applyBid( data );
+		}
+		if ( data.history ) {
+			this.renderHistory( data.history );
 		}
 		this.setText( 'bids_count', String( data.bids_count ) );
 		this.setText( 'result', data.result || '' );
@@ -116,6 +183,52 @@
 			next.hidden = ! data.next_drop;
 		}
 		this.tick();
+	};
+
+	// Forward auction: minimum bid, reserve and the user's position.
+	Card.prototype.applyBid = function ( data ) {
+		var bid = data.bid;
+		var status = data.user ? data.user.status : '';
+
+		this.setText( 'min_bid', bid.min_formatted );
+
+		// Keep what the user is typing; otherwise suggest the new minimum.
+		if ( this.amount && ( ! this.amountTouched || parseAmount( this.amount.value ) < bid.min ) && document.activeElement !== this.amount ) {
+			this.amount.value = bid.min_input;
+			this.amountTouched = false;
+		}
+
+		this.el.querySelectorAll( '[data-bidfx-reserve]' ).forEach( function ( node ) {
+			node.hidden = node.getAttribute( 'data-bidfx-reserve' ) !== bid.reserve;
+		} );
+		this.el.querySelectorAll( '[data-bidfx-you]' ).forEach( function ( node ) {
+			node.hidden = node.getAttribute( 'data-bidfx-you' ) !== status;
+		} );
+	};
+
+	Card.prototype.renderHistory = function ( rows ) {
+		var list = this.el.querySelector( '[data-bidfx-history]' );
+		var empty = this.el.querySelector( '[data-bidfx-history-empty]' );
+		if ( ! list ) {
+			return;
+		}
+		if ( empty ) {
+			empty.hidden = rows.length > 0;
+		}
+		list.textContent = '';
+		rows.forEach( function ( row ) {
+			var li = document.createElement( 'li' );
+			if ( row.is_you ) {
+				li.className = 'is-you';
+			}
+			[ [ 'bidder', row.bidder ], [ 'amount', row.amount ], [ 'time', row.time ] ].forEach( function ( part ) {
+				var span = document.createElement( 'span' );
+				span.className = 'bidfx-history__' + part[ 0 ];
+				span.textContent = part[ 1 ];
+				li.appendChild( span );
+			} );
+			list.appendChild( li );
+		} );
 	};
 
 	Card.prototype.tick = function () {
@@ -213,6 +326,70 @@
 		} ).then( function () {
 			self.busy = false;
 			self.button.disabled = false;
+		} );
+	};
+
+	Card.prototype.bid = function ( event ) {
+		var self = this;
+		var terms = this.el.querySelector( '[data-bidfx-terms]' );
+		var submit = this.form.querySelector( '[type="submit"]' );
+		var raw = this.amount.value;
+		var cents = parseAmount( raw );
+		var min = this.data.bid ? this.data.bid.min : 0;
+
+		event.preventDefault();
+		if ( this.busy ) {
+			return;
+		}
+		if ( terms && ! terms.checked ) {
+			this.say( cfg.i18n.terms, true );
+			terms.focus();
+			return;
+		}
+		if ( ! cents ) {
+			this.say( cfg.i18n.invalid, true );
+			this.amount.focus();
+			return;
+		}
+		if ( cents < min ) {
+			this.say( cfg.i18n.tooLow.replace( '%s', this.data.bid.min_formatted ), true );
+			this.amount.focus();
+			return;
+		}
+		if ( ! window.confirm( cfg.i18n.confirmBid.replace( '%s', formatAmount( cents ) ) ) ) {
+			return;
+		}
+
+		this.busy = true;
+		submit.disabled = true;
+		this.say( cfg.i18n.sending );
+
+		request( 'auctions/' + this.id + '/bids', {
+			method: 'POST',
+			body: { amount: raw, terms: !! terms },
+		} ).then( function ( res ) {
+			var auction = res.ok ? res.json.auction : ( res.json.data && res.json.data.auction );
+			self.amountTouched = false;
+			if ( auction ) {
+				self.apply( auction );
+				if ( auction.bid ) {
+					self.amount.value = auction.bid.min_input;
+				}
+			}
+			if ( res.ok && res.json.success ) {
+				self.say( res.json.message );
+			} else {
+				self.say( res.json.message || cfg.i18n.error, true );
+				if ( ! auction ) {
+					self.lastFetch = 0;
+					self.refresh();
+				}
+			}
+		} ).catch( function () {
+			self.say( cfg.i18n.error, true );
+		} ).then( function () {
+			self.busy = false;
+			submit.disabled = false;
 		} );
 	};
 

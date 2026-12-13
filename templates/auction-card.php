@@ -71,11 +71,16 @@ $bidfx_uid     = 'bidfx-' . $bidfx_auction->id();
 				<span class="bidfx-countdown" data-bidfx-countdown="next_drop">—</span>
 			</p>
 		<?php else : ?>
-			<p class="bidfx-auction__label"><?php echo 'reverse' === $bidfx_type ? esc_html__( 'Lowest offer', 'bidflex' ) : esc_html__( 'Current bid', 'bidflex' ); ?></p>
+			<p class="bidfx-auction__label" data-bidfx-field="price_label"><?php echo esc_html( $bidfx_price['label'] ); ?></p>
 			<p class="bidfx-auction__price" data-bidfx-field="price"><?php echo esc_html( $bidfx_price['current_formatted'] ); ?></p>
 			<p class="bidfx-auction__count">
 				<?php esc_html_e( 'Bids:', 'bidflex' ); ?> <span data-bidfx-field="bids_count"><?php echo esc_html( (string) $bidfx_data['bids_count'] ); ?></span>
 			</p>
+			<?php if ( 'forward' === $bidfx_type ) : ?>
+				<?php $bidfx_reserve = $bidfx_data['bid']['reserve']; ?>
+				<p class="bidfx-auction__reserve" data-bidfx-reserve="not_met" <?php echo 'not_met' === $bidfx_reserve ? '' : 'hidden'; ?>><?php esc_html_e( 'Reserve price not reached yet.', 'bidflex' ); ?></p>
+				<p class="bidfx-auction__reserve is-met" data-bidfx-reserve="met" <?php echo 'met' === $bidfx_reserve ? '' : 'hidden'; ?>><?php esc_html_e( 'Reserve price reached.', 'bidflex' ); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 	</div>
 
@@ -89,7 +94,7 @@ $bidfx_uid     = 'bidfx-' . $bidfx_auction->id();
 			</p>
 		<?php elseif ( ! $bidfx_user['can_bid'] ) : ?>
 			<p class="bidfx-auction__notice"><?php esc_html_e( 'Your account cannot take part in this auction.', 'bidflex' ); ?></p>
-		<?php elseif ( 'dutch' === $bidfx_type ) : ?>
+		<?php elseif ( in_array( $bidfx_type, array( 'dutch', 'forward' ), true ) ) : ?>
 			<?php if ( '' !== $args['terms_url'] ) : ?>
 				<p class="bidfx-auction__terms">
 					<label>
@@ -104,9 +109,25 @@ $bidfx_uid     = 'bidfx-' . $bidfx_auction->id();
 					</label>
 				</p>
 			<?php endif; ?>
-			<button type="button" class="bidfx-auction__button wp-element-button" data-bidfx-accept>
-				<?php esc_html_e( 'Buy it for', 'bidflex' ); ?> <span data-bidfx-field="price"><?php echo esc_html( $bidfx_price['current_formatted'] ); ?></span>
-			</button>
+			<?php if ( 'dutch' === $bidfx_type ) : ?>
+				<button type="button" class="bidfx-auction__button wp-element-button" data-bidfx-accept>
+					<?php esc_html_e( 'Buy it for', 'bidflex' ); ?> <span data-bidfx-field="price"><?php echo esc_html( $bidfx_price['current_formatted'] ); ?></span>
+				</button>
+			<?php else : ?>
+				<?php $bidfx_status = $bidfx_user['status'] ?? ''; ?>
+				<p class="bidfx-auction__you is-leading" data-bidfx-you="leading" <?php echo 'leading' === $bidfx_status ? '' : 'hidden'; ?>><?php esc_html_e( 'You have the highest bid.', 'bidflex' ); ?></p>
+				<p class="bidfx-auction__you is-outbid" data-bidfx-you="outbid" <?php echo 'outbid' === $bidfx_status ? '' : 'hidden'; ?>><?php esc_html_e( 'You have been outbid.', 'bidflex' ); ?></p>
+				<form class="bidfx-auction__form" data-bidfx-bid-form novalidate>
+					<label class="bidfx-auction__field-label" for="<?php echo esc_attr( $bidfx_uid ); ?>-amount"><?php esc_html_e( 'Your bid', 'bidflex' ); ?></label>
+					<span class="bidfx-auction__field">
+						<input type="text" inputmode="decimal" autocomplete="off" class="bidfx-auction__input" id="<?php echo esc_attr( $bidfx_uid ); ?>-amount" name="amount" value="<?php echo esc_attr( $bidfx_data['bid']['min_input'] ); ?>" aria-describedby="<?php echo esc_attr( $bidfx_uid ); ?>-min" data-bidfx-amount>
+						<button type="submit" class="bidfx-auction__button wp-element-button"><?php esc_html_e( 'Place bid', 'bidflex' ); ?></button>
+					</span>
+					<span class="bidfx-auction__min" id="<?php echo esc_attr( $bidfx_uid ); ?>-min">
+						<?php esc_html_e( 'Minimum bid:', 'bidflex' ); ?> <span data-bidfx-field="min_bid"><?php echo esc_html( $bidfx_data['bid']['min_formatted'] ); ?></span>
+					</span>
+				</form>
+			<?php endif; ?>
 		<?php endif; ?>
 		<?php
 		/**
@@ -120,6 +141,22 @@ $bidfx_uid     = 'bidfx-' . $bidfx_auction->id();
 	</div>
 
 	<p class="bidfx-auction__message" data-bidfx-message role="status" aria-live="polite"></p>
+
+	<?php if ( isset( $bidfx_data['history'] ) ) : ?>
+		<div class="bidfx-auction__history" data-bidfx-section="active ended" <?php echo in_array( $bidfx_phase, array( 'active', 'ended' ), true ) ? '' : 'hidden'; ?>>
+			<h4 class="bidfx-auction__history-title"><?php esc_html_e( 'Bid history', 'bidflex' ); ?></h4>
+			<p class="bidfx-auction__history-empty" data-bidfx-history-empty <?php echo array() === $bidfx_data['history'] ? '' : 'hidden'; ?>><?php esc_html_e( 'No bids yet. Be the first!', 'bidflex' ); ?></p>
+			<ol class="bidfx-auction__history-list" data-bidfx-history>
+				<?php foreach ( $bidfx_data['history'] as $bidfx_row ) : ?>
+					<li class="<?php echo $bidfx_row['is_you'] ? 'is-you' : ''; ?>">
+						<span class="bidfx-history__bidder"><?php echo esc_html( $bidfx_row['bidder'] ); ?></span>
+						<span class="bidfx-history__amount"><?php echo esc_html( $bidfx_row['amount'] ); ?></span>
+						<span class="bidfx-history__time"><?php echo esc_html( $bidfx_row['time'] ); ?></span>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+		</div>
+	<?php endif; ?>
 
 	<div class="bidfx-auction__result" data-bidfx-section="ended" <?php echo 'ended' === $bidfx_phase ? '' : 'hidden'; ?>>
 		<p data-bidfx-field="result"><?php echo esc_html( $bidfx_data['result'] ); ?></p>

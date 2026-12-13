@@ -10,6 +10,7 @@ namespace Bidflex\Frontend;
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
+use Bidflex\Auction\Types\ForwardType;
 use Bidflex\Bids\BidRepository;
 use Bidflex\Bids\Permissions;
 use Bidflex\Dates;
@@ -98,6 +99,10 @@ final class AuctionView {
 			}
 		}
 
+		if ( 'forward' === $auction->type() ) {
+			$data = self::forward_data( $auction, $user_id, $data );
+		}
+
 		if ( 'ended' === $phase ) {
 			$data['result'] = self::result_message( $auction, $data['user']['is_winner'] );
 		}
@@ -113,6 +118,94 @@ final class AuctionView {
 		 * @param int                 $user_id Current user.
 		 */
 		return (array) apply_filters( 'bidfx_auction_view', $data, $auction, $user_id );
+	}
+
+	/**
+	 * Forward auction: minimum next bid, reserve status, the user's position and the history.
+	 *
+	 * @param Auction             $auction Auction.
+	 * @param int                 $user_id Current user.
+	 * @param array<string,mixed> $data    Payload so far.
+	 * @return array<string,mixed>
+	 */
+	private static function forward_data( Auction $auction, int $user_id, array $data ): array {
+		$leading = BidRepository::leading( $auction->id(), 'DESC' );
+		$min     = ForwardType::min_bid( $auction, $leading );
+		$history = self::history( $auction->id(), $user_id );
+
+		$data['price']['label'] = $leading ? __( 'Current bid', 'bidflex' ) : __( 'Starting price', 'bidflex' );
+
+		$data['bid'] = array(
+			'min'           => $min,
+			'min_formatted' => Money::format( $min ),
+			'min_input'     => Money::to_local_input( $min ),
+			'reserve'       => ForwardType::reserve_status( $auction, $leading ),
+		);
+
+		$status = '';
+		if ( $user_id > 0 && $leading ) {
+			if ( (int) $leading->user_id === $user_id ) {
+				$status = 'leading';
+			} elseif ( $history['has_mine'] ) {
+				$status = 'outbid';
+			}
+		}
+		$data['user']['status'] = $status;
+		$data['history']        = $history['rows'];
+
+		return $data;
+	}
+
+	/**
+	 * Anonymised bid history: "Bidder 1, 2, 3…" (fixed number per auction,
+	 * in order of each person's first bid) and "You" for the current user.
+	 *
+	 * @param int $auction_id Auction ID.
+	 * @param int $user_id    Current user.
+	 * @return array{rows:array<int,array<string,mixed>>,has_mine:bool}
+	 */
+	public static function history( int $auction_id, int $user_id ): array {
+		$bids = array_reverse( BidRepository::for_auction( $auction_id ) ); // Oldest first.
+
+		$numbers  = array();
+		$rows     = array();
+		$has_mine = false;
+
+		foreach ( $bids as $bid ) {
+			$uid = (int) $bid->user_id;
+			// Bids of erased users (user_id 0) are numbered one by one.
+			$key = $uid > 0 ? 'u' . $uid : 'b' . $bid->id;
+			if ( ! isset( $numbers[ $key ] ) ) {
+				$numbers[ $key ] = count( $numbers ) + 1;
+			}
+			if ( ! in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
+				continue;
+			}
+
+			$mine     = $user_id > 0 && $uid === $user_id;
+			$has_mine = $has_mine || $mine;
+			$rows[]   = array(
+				'bidder' => $mine
+					? __( 'You', 'bidflex' )
+					/* translators: %d: bidder number. */
+					: sprintf( __( 'Bidder %d', 'bidflex' ), $numbers[ $key ] ),
+				'is_you' => $mine,
+				'amount' => Money::format( (int) $bid->amount ),
+				'time'   => Dates::format( (int) strtotime( $bid->created_at . ' UTC' ) ),
+			);
+		}
+
+		/**
+		 * Filters how many bids the public history shows (newest first).
+		 *
+		 * @param int $limit Rows.
+		 */
+		$limit = max( 1, (int) apply_filters( 'bidfx_history_limit', 20 ) );
+
+		return array(
+			'rows'     => array_slice( array_reverse( $rows ), 0, $limit ),
+			'has_mine' => $has_mine,
+		);
 	}
 
 	/**
@@ -140,6 +233,11 @@ final class AuctionView {
 			'current_formatted' => $current ? Money::format( $current ) : '',
 			'initial'           => $initial,
 			'initial_formatted' => $initial ? Money::format( $initial ) : '',
+			'label'             => match ( $auction->type() ) {
+				'dutch'   => __( 'Current price', 'bidflex' ),
+				'reverse' => __( 'Lowest offer', 'bidflex' ),
+				default   => __( 'Current bid', 'bidflex' ),
+			},
 		);
 	}
 
@@ -197,6 +295,9 @@ final class AuctionView {
 			case StateMachine::CANCELLED:
 				return __( 'This auction was cancelled.', 'bidflex' );
 			default:
+				if ( 'forward' === $auction->type() && 'not_met' === ForwardType::reserve_status( $auction, BidRepository::leading( $auction->id(), 'DESC' ) ) && BidRepository::count( $auction->id() ) > 0 ) {
+					return __( 'The auction has ended. The reserve price was not reached.', 'bidflex' );
+				}
 				return __( 'This auction ended without a buyer.', 'bidflex' );
 		}
 	}

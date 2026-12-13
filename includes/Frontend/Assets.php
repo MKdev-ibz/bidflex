@@ -7,6 +7,7 @@
 
 namespace Bidflex\Frontend;
 
+use Bidflex\Money;
 use Bidflex\Rest\Routes;
 use Bidflex\Settings;
 
@@ -57,17 +58,23 @@ final class Assets {
 			'bidfx-auction',
 			'bidfxConfig',
 			array(
-				'restUrl' => esc_url_raw( rest_url( Routes::NAMESPACE . '/' ) ),
-				'nonce'   => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'poll'    => max( 5, (int) Settings::get( 'poll_interval' ) ),
-				'i18n'    => array(
-					'day'     => __( 'day', 'bidflex' ),
-					'days'    => __( 'days', 'bidflex' ),
+				'restUrl'  => esc_url_raw( rest_url( Routes::NAMESPACE . '/' ) ),
+				'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'poll'     => max( 5, (int) Settings::get( 'poll_interval' ) ),
+				'currency' => Money::js_config(),
+				'i18n'     => array(
+					'day'        => __( 'day', 'bidflex' ),
+					'days'       => __( 'days', 'bidflex' ),
 					/* translators: %s: price. */
-					'confirm' => __( 'Do you want to buy it for %s? This commits you to pay.', 'bidflex' ),
-					'terms'   => __( 'Please accept the auction terms.', 'bidflex' ),
-					'error'   => __( 'Something went wrong. Please try again.', 'bidflex' ),
-					'sending' => __( 'Sending…', 'bidflex' ),
+					'confirm'    => __( 'Do you want to buy it for %s? This commits you to pay.', 'bidflex' ),
+					/* translators: %s: bid amount. */
+					'confirmBid' => __( 'Do you want to bid %s? If you win, you commit to pay this amount.', 'bidflex' ),
+					/* translators: %s: minimum bid. */
+					'tooLow'     => __( 'The minimum bid is %s.', 'bidflex' ),
+					'invalid'    => __( 'Enter a valid amount.', 'bidflex' ),
+					'terms'      => __( 'Please accept the auction terms.', 'bidflex' ),
+					'error'      => __( 'Something went wrong. Please try again.', 'bidflex' ),
+					'sending'    => __( 'Sending…', 'bidflex' ),
 				),
 			)
 		);

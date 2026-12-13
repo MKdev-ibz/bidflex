@@ -79,6 +79,42 @@ final class ForwardType implements TypeInterface {
 	}
 
 	/**
+	 * Lowest amount the next bid can have: the starting price for the first bid,
+	 * then the leading bid plus the minimum increment.
+	 *
+	 * @param Auction     $auction Auction.
+	 * @param object|null $leading Leading bid (null = no bids).
+	 */
+	public static function min_bid( Auction $auction, ?object $leading ): int {
+		$min = $leading
+			? (int) $leading->amount + max( 1, $auction->amount( 'min_step' ) )
+			: max( 1, $auction->amount( 'start_price' ) );
+
+		/**
+		 * Filters the minimum next bid of a forward auction.
+		 *
+		 * @param int         $min     Minimum, in cents.
+		 * @param Auction     $auction Auction.
+		 * @param object|null $leading Leading bid.
+		 */
+		return (int) apply_filters( 'bidfx_min_bid', $min, $auction, $leading );
+	}
+
+	/**
+	 * Public reserve status: '' (no reserve), 'met' or 'not_met'. Never the amount.
+	 *
+	 * @param Auction     $auction Auction.
+	 * @param object|null $leading Leading bid.
+	 */
+	public static function reserve_status( Auction $auction, ?object $leading ): string {
+		$reserve = $auction->amount( 'reserve_price' );
+		if ( $reserve <= 0 ) {
+			return '';
+		}
+		return ( $leading && (int) $leading->amount >= $reserve ) ? 'met' : 'not_met';
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	public function close( Auction $auction ): array {

@@ -12,6 +12,7 @@ use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
 use Bidflex\Auction\Types\Registry;
 use Bidflex\Bids\BidRepository;
+use Bidflex\Bids\BidService;
 use Bidflex\Dates;
 use Bidflex\Lock;
 use Bidflex\Money;
@@ -49,6 +50,7 @@ final class AuctionEditor {
 		add_action( 'admin_notices', array( $this, 'notices' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'admin_post_bidfx_cancel', array( $this, 'handle_cancel' ) );
+		add_action( 'admin_post_bidfx_void_bid', array( $this, 'handle_void_bid' ) );
 		add_filter( 'post_updated_messages', array( $this, 'messages' ) );
 	}
 
@@ -327,6 +329,19 @@ final class AuctionEditor {
 			echo '<p>' . esc_html__( 'No bids yet.', 'bidflex' ) . '</p>';
 			return;
 		}
+		$auction  = Auction::get( $post->ID );
+		$can_void = $auction && StateMachine::ACTIVE === $auction->state();
+		$kinds    = array(
+			'manual' => __( 'Bid', 'bidflex' ),
+			'accept' => __( 'Accepted price', 'bidflex' ),
+			'offer'  => __( 'Offer', 'bidflex' ),
+		);
+		$statuses = array(
+			'active'  => __( 'Leading', 'bidflex' ),
+			'outbid'  => __( 'Outbid', 'bidflex' ),
+			'winning' => __( 'Winner', 'bidflex' ),
+			'void'    => __( 'Voided', 'bidflex' ),
+		);
 		?>
 		<table class="widefat striped">
 			<thead>
@@ -337,17 +352,35 @@ final class AuctionEditor {
 					<th><?php esc_html_e( 'Kind', 'bidflex' ); ?></th>
 					<th><?php esc_html_e( 'Status', 'bidflex' ); ?></th>
 					<th><?php esc_html_e( 'Note', 'bidflex' ); ?></th>
+					<?php if ( $can_void ) : ?>
+						<th><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'bidflex' ); ?></span></th>
+					<?php endif; ?>
 				</tr>
 			</thead>
 			<tbody>
 				<?php foreach ( $bids as $bid ) : ?>
-					<tr>
+					<tr class="<?php echo 'void' === $bid->status ? 'bidfx-bid--void' : ''; ?>">
 						<td><?php echo esc_html( Dates::format( (int) strtotime( $bid->created_at . ' UTC' ) ) ); ?></td>
 						<td><?php echo esc_html( $this->user_label( (int) $bid->user_id ) ); ?></td>
 						<td><?php echo esc_html( Money::format( (int) $bid->amount ) ); ?></td>
-						<td><?php echo esc_html( $bid->kind ); ?></td>
-						<td><?php echo esc_html( $bid->status ); ?></td>
+						<td><?php echo esc_html( $kinds[ $bid->kind ] ?? $bid->kind ); ?></td>
+						<td><?php echo esc_html( $statuses[ $bid->status ] ?? $bid->status ); ?></td>
 						<td><?php echo esc_html( (string) $bid->note ); ?></td>
+						<?php if ( $can_void ) : ?>
+							<td>
+								<?php
+								if ( in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
+									$url = wp_nonce_url( admin_url( 'admin-post.php?action=bidfx_void_bid&bid=' . (int) $bid->id ), 'bidfx_void_bid_' . (int) $bid->id );
+									printf(
+										'<a href="%1$s" class="bidfx-void" onclick="return confirm(%2$s);">%3$s</a>',
+										esc_url( $url ),
+										esc_attr( (string) wp_json_encode( __( 'Void this bid? It will no longer count and cannot be restored.', 'bidflex' ) ) ),
+										esc_html__( 'Void', 'bidflex' )
+									);
+								}
+								?>
+							</td>
+						<?php endif; ?>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
@@ -577,6 +610,13 @@ final class AuctionEditor {
 	 * Shows the validation errors after saving.
 	 */
 	public function notices(): void {
+		$void_key   = 'bidfx_void_error_' . get_current_user_id();
+		$void_error = get_transient( $void_key );
+		if ( is_string( $void_error ) && '' !== $void_error ) {
+			delete_transient( $void_key );
+			echo '<div class="notice notice-error"><p>' . esc_html( $void_error ) . '</p></div>';
+		}
+
 		$key    = 'bidfx_errors_' . get_current_user_id();
 		$errors = get_transient( $key );
 		if ( ! is_array( $errors ) || array() === $errors ) {
@@ -610,6 +650,28 @@ final class AuctionEditor {
 			} finally {
 				Lock::release( $id );
 			}
+		}
+
+		wp_safe_redirect( (string) get_edit_post_link( $id, 'url' ) );
+		exit;
+	}
+
+	/**
+	 * Voids a bid from the bids box.
+	 */
+	public function handle_void_bid(): void {
+		$bid_id = isset( $_GET['bid'] ) ? absint( $_GET['bid'] ) : 0;
+		check_admin_referer( 'bidfx_void_bid_' . $bid_id );
+
+		$bid = BidRepository::get( $bid_id );
+		$id  = $bid ? (int) $bid->auction_id : 0;
+		if ( ! $bid || ! current_user_can( 'edit_post', $id ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'bidflex' ), 403 );
+		}
+
+		$result = BidService::void_bid( $bid_id );
+		if ( is_wp_error( $result ) ) {
+			set_transient( 'bidfx_errors_' . get_current_user_id(), array( $result->get_error_message() ), MINUTE_IN_SECONDS );
 		}
 
 		wp_safe_redirect( (string) get_edit_post_link( $id, 'url' ) );

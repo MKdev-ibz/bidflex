@@ -75,6 +75,32 @@ final class Routes {
 			)
 		);
 
+		register_rest_route(
+			self::NAMESPACE,
+			'/auctions/(?P<id>\d+)/bids',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'bid' ),
+				'permission_callback' => array( $this, 'require_login' ),
+				'args'                => array(
+					'id'     => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					// As typed by the bidder ("1.250,50"): parsed on the server.
+					'amount' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'terms'  => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
+
 		/**
 		 * Lets add-ons register more routes in the bidfx/v1 namespace.
 		 *
@@ -155,6 +181,55 @@ final class Routes {
 						/* translators: %s: price. */
 						__( 'Done! It is yours for %s. You will receive an email with the next steps.', 'bidflex' ),
 						Money::format( $result['price'] )
+					),
+					'auction' => AuctionView::data( $auction, $user_id ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * POST /auctions/{id}/bids (forward).
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function bid( \WP_REST_Request $request ) {
+		$auction = $this->load( $request );
+		if ( is_wp_error( $auction ) ) {
+			return $auction;
+		}
+
+		if ( '' !== (string) Settings::get( 'terms_url' ) && ! $request['terms'] ) {
+			return new \WP_Error( 'bidfx_terms', __( 'Please accept the auction terms.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+
+		$amount = Money::parse( (string) $request['amount'] );
+		if ( null === $amount || $amount <= 0 ) {
+			return new \WP_Error( 'bidfx_amount', __( 'Enter a valid amount.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+
+		$user_id = get_current_user_id();
+		$result  = BidService::place_bid( $auction, $user_id, $amount );
+		if ( is_wp_error( $result ) ) {
+			// Send the fresh state along, so the card shows the new minimum.
+			$fresh = $auction->fresh();
+			if ( $fresh ) {
+				$result->add_data( array_merge( (array) $result->get_error_data(), array( 'auction' => AuctionView::data( $fresh, $user_id ) ) ) );
+			}
+			return $result;
+		}
+
+		$auction = $auction->fresh() ?? $auction;
+
+		return $this->no_cache(
+			rest_ensure_response(
+				array(
+					'success' => true,
+					'message' => sprintf(
+						/* translators: %s: bid amount. */
+						__( 'Your bid of %s has been placed. You have the highest bid.', 'bidflex' ),
+						Money::format( $result['amount'] )
 					),
 					'auction' => AuctionView::data( $auction, $user_id ),
 				)

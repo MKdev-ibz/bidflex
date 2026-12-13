@@ -29,6 +29,60 @@ final class Notifications {
 		add_action( 'bidfx_payment_expired', array( $this, 'payment_expired' ) );
 		add_action( 'bidfx_payment_completed', array( $this, 'payment_completed' ) );
 		add_action( 'bidfx_auction_closed', array( $this, 'closed_without_payment' ), 20, 2 );
+		add_action( 'bidfx_bid_placed', array( $this, 'outbid' ), 10, 3 );
+	}
+
+	/**
+	 * Previous leader of a forward auction: "you have been outbid".
+	 *
+	 * @param int         $auction_id Auction ID.
+	 * @param object      $bid        New bid.
+	 * @param object|null $previous   Bid that was leading before.
+	 */
+	public function outbid( $auction_id, $bid, $previous ): void {
+		if ( ! $previous || ! $bid || (int) $previous->user_id === (int) $bid->user_id ) {
+			return;
+		}
+		$auction = Auction::get( (int) $auction_id );
+		$user    = get_userdata( (int) $previous->user_id );
+		if ( ! $auction || ! $user instanceof \WP_User ) {
+			return;
+		}
+
+		/**
+		 * Whether to send the "you have been outbid" email.
+		 *
+		 * @param bool     $send    Send it.
+		 * @param Auction  $auction Auction.
+		 * @param \WP_User $user    Outbid user.
+		 */
+		if ( ! apply_filters( 'bidfx_send_outbid_email', true, $auction, $user ) ) {
+			return;
+		}
+
+		$title = $this->title( $auction );
+		$url   = get_permalink( $auction->host_id() );
+		Mailer::send(
+			$user->user_email,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'You have been outbid: %s', 'bidflex' ), $title ),
+			array(
+				sprintf(
+					/* translators: 1: user name, 2: auctioned item, 3: new highest bid. */
+					__( 'Hello %1$s, someone has placed a higher bid on “%2$s”. The highest bid is now %3$s.', 'bidflex' ),
+					$user->display_name,
+					$title,
+					Money::format( (int) $bid->amount )
+				),
+				sprintf(
+					/* translators: %s: end date. */
+					__( 'The auction ends on %s.', 'bidflex' ),
+					Dates::format( $auction->end() )
+				),
+			),
+			$url ? $url . '#bidfx-' . $auction->id() : '',
+			__( 'Bid again', 'bidflex' )
+		);
 	}
 
 	/**

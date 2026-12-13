@@ -10,6 +10,7 @@ namespace Bidflex\Bids;
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
+use Bidflex\Auction\Types\ForwardType;
 use Bidflex\Lock;
 use Bidflex\Money;
 use Bidflex\Scheduler;
@@ -20,6 +21,175 @@ defined( 'ABSPATH' ) || exit;
  * Every write of a bid happens here, under the auction lock.
  */
 final class BidService {
+
+	/**
+	 * Places a bid on a forward auction.
+	 *
+	 * The minimum is recalculated under the lock, so two people bidding the same
+	 * amount at the same time cannot both lead: the second one gets an error
+	 * with the new minimum.
+	 *
+	 * @param Auction $auction Forward auction.
+	 * @param int     $user_id Bidder.
+	 * @param int     $amount  Amount in cents.
+	 * @return array{bid_id:int,amount:int,previous:object|null}|\WP_Error
+	 */
+	public static function place_bid( Auction $auction, int $user_id, int $amount ) {
+		if ( 'forward' !== $auction->type() ) {
+			return new \WP_Error( 'bidfx_wrong_type', __( 'This auction does not accept this action.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+		if ( ! Permissions::can_bid( $auction, $user_id ) ) {
+			return new \WP_Error( 'bidfx_forbidden', __( 'Your account cannot take part in this auction.', 'bidflex' ), array( 'status' => 403 ) );
+		}
+		if ( $amount <= 0 ) {
+			return new \WP_Error( 'bidfx_amount', __( 'Enter a valid amount.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+
+		$auction = Scheduler::refresh( $auction );
+		$id      = $auction->id();
+
+		if ( ! Lock::acquire( $id ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'The auction is busy. Please try again.', 'bidflex' ), array( 'status' => 409 ) );
+		}
+
+		try {
+			$auction = $auction->fresh();
+			$now     = time();
+
+			if ( ! $auction || StateMachine::ACTIVE !== $auction->state() || $now < $auction->start() || $now >= $auction->end() ) {
+				return new \WP_Error( 'bidfx_not_active', __( 'Sorry, this auction is no longer active.', 'bidflex' ), array( 'status' => 409 ) );
+			}
+
+			$leading = BidRepository::leading( $id, 'DESC' );
+
+			if ( $leading && (int) $leading->user_id === $user_id ) {
+				return new \WP_Error( 'bidfx_already_leading', __( 'You already have the highest bid.', 'bidflex' ), array( 'status' => 409 ) );
+			}
+
+			$min = ForwardType::min_bid( $auction, $leading );
+			if ( $amount < $min ) {
+				return new \WP_Error(
+					'bidfx_too_low',
+					sprintf(
+						/* translators: %s: minimum bid. */
+						__( 'The minimum bid is now %s.', 'bidflex' ),
+						Money::format( $min )
+					),
+					array(
+						'status'  => 409,
+						'min_bid' => $min,
+					)
+				);
+			}
+
+			/**
+			 * Lets add-ons reject a bid (under the auction lock).
+			 *
+			 * @param \WP_Error|null $error   Return a WP_Error to reject the bid.
+			 * @param Auction        $auction Auction.
+			 * @param int            $user_id Bidder.
+			 * @param int            $amount  Amount in cents.
+			 * @param object|null    $leading Current leading bid.
+			 */
+			$error = apply_filters( 'bidfx_validate_bid', null, $auction, $user_id, $amount, $leading );
+			if ( is_wp_error( $error ) ) {
+				return $error;
+			}
+
+			$bid_id = BidRepository::insert(
+				array(
+					'auction_id' => $id,
+					'user_id'    => $user_id,
+					'amount'     => $amount,
+					'kind'       => 'manual',
+					'status'     => 'active',
+				)
+			);
+			if ( ! $bid_id ) {
+				return new \WP_Error( 'bidfx_db', __( 'The bid could not be saved. Please try again.', 'bidflex' ), array( 'status' => 500 ) );
+			}
+			if ( $leading ) {
+				BidRepository::set_status( (int) $leading->id, 'outbid' );
+			}
+
+			$bid = BidRepository::get( $bid_id );
+
+			/**
+			 * Fires under the auction lock right after a bid is saved
+			 * (e.g. to extend the end time). Keep it fast.
+			 *
+			 * @param Auction     $auction  Auction.
+			 * @param object      $bid      New bid.
+			 * @param object|null $previous Bid that was leading before.
+			 */
+			do_action( 'bidfx_bid_committed', $auction, $bid, $leading );
+		} finally {
+			Lock::release( $id );
+		}
+
+		/**
+		 * Fires after a bid is placed, outside the lock (emails, logs…).
+		 *
+		 * @param int         $auction_id Auction ID.
+		 * @param object      $bid        New bid.
+		 * @param object|null $previous   Bid that was leading before.
+		 */
+		do_action( 'bidfx_bid_placed', $id, $bid, $leading );
+
+		return array(
+			'bid_id'   => $bid_id,
+			'amount'   => $amount,
+			'previous' => $leading,
+		);
+	}
+
+	/**
+	 * Voids a bid (admin only). The leading bid is recalculated from the rest.
+	 * Only while the auction is still running.
+	 *
+	 * @param int $bid_id Bid ID.
+	 * @return true|\WP_Error
+	 */
+	public static function void_bid( int $bid_id ) {
+		$bid = BidRepository::get( $bid_id );
+		if ( ! $bid || ! in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
+			return new \WP_Error( 'bidfx_bid', __( 'This bid cannot be voided.', 'bidflex' ) );
+		}
+		$id = (int) $bid->auction_id;
+
+		if ( ! Lock::acquire( $id ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'The auction is busy. Please try again.', 'bidflex' ) );
+		}
+
+		try {
+			$auction = Auction::get( $id );
+			if ( ! $auction || StateMachine::ACTIVE !== $auction->state() ) {
+				return new \WP_Error( 'bidfx_not_active', __( 'Bids can only be voided while the auction is active.', 'bidflex' ) );
+			}
+
+			BidRepository::set_status( $bid_id, 'void' );
+
+			// The new leader (if any) becomes the active bid again.
+			if ( 'forward' === $auction->type() ) {
+				$leading = BidRepository::leading( $id, 'DESC' );
+				if ( $leading ) {
+					BidRepository::set_status( (int) $leading->id, 'active' );
+				}
+			}
+		} finally {
+			Lock::release( $id );
+		}
+
+		/**
+		 * Fires after an admin voids a bid.
+		 *
+		 * @param int    $auction_id Auction ID.
+		 * @param object $bid        Voided bid (as it was).
+		 */
+		do_action( 'bidfx_bid_voided', $id, $bid );
+
+		return true;
+	}
 
 	/**
 	 * Accepts the current price of a Dutch auction. Only one person can win:
