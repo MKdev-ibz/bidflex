@@ -11,6 +11,7 @@ use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
 use Bidflex\Auction\Types\DutchType;
 use Bidflex\Auction\Types\ForwardType;
+use Bidflex\Auction\Types\ReverseType;
 use Bidflex\Lock;
 use Bidflex\Money;
 use Bidflex\Scheduler;
@@ -144,6 +145,181 @@ final class BidService {
 	}
 
 	/**
+	 * Maximum length of the comment of an offer.
+	 */
+	const NOTE_MAX = 1000;
+
+	/**
+	 * Sends an offer to a reverse auction.
+	 *
+	 * @param Auction $auction Reverse auction.
+	 * @param int     $user_id Provider.
+	 * @param int     $amount  Amount in cents.
+	 * @param string  $note    Optional comment (what is included, terms…).
+	 * @return array{bid_id:int,amount:int,previous:object|null}|\WP_Error
+	 */
+	public static function place_offer( Auction $auction, int $user_id, int $amount, string $note = '' ) {
+		if ( 'reverse' !== $auction->type() ) {
+			return new \WP_Error( 'bidfx_wrong_type', __( 'This auction does not accept this action.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+		if ( ! Permissions::can_bid( $auction, $user_id ) ) {
+			return new \WP_Error( 'bidfx_forbidden', __( 'Only registered providers can send offers.', 'bidflex' ), array( 'status' => 403 ) );
+		}
+		if ( $amount <= 0 ) {
+			return new \WP_Error( 'bidfx_amount', __( 'Enter a valid amount.', 'bidflex' ), array( 'status' => 400 ) );
+		}
+		$note = trim( sanitize_textarea_field( $note ) );
+		if ( mb_strlen( $note ) > self::NOTE_MAX ) {
+			return new \WP_Error(
+				'bidfx_note',
+				/* translators: %d: maximum number of characters. */
+				sprintf( __( 'The comment can have up to %d characters.', 'bidflex' ), self::NOTE_MAX ),
+				array( 'status' => 400 )
+			);
+		}
+
+		$auction = Scheduler::refresh( $auction );
+		$id      = $auction->id();
+
+		if ( ! Lock::acquire( $id ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'The auction is busy. Please try again.', 'bidflex' ), array( 'status' => 409 ) );
+		}
+
+		try {
+			$auction = $auction->fresh();
+			$now     = time();
+
+			if ( ! $auction || StateMachine::ACTIVE !== $auction->state() || $now < $auction->start() || $now >= $auction->end() ) {
+				return new \WP_Error( 'bidfx_not_active', __( 'Sorry, this auction is no longer active.', 'bidflex' ), array( 'status' => 409 ) );
+			}
+
+			$leading = BidRepository::leading( $id, 'ASC' );
+			$max     = ReverseType::max_offer( $auction, $leading );
+
+			if ( null !== $max && $amount > $max ) {
+				return new \WP_Error(
+					'bidfx_too_high',
+					$max > 0
+						/* translators: %s: maximum offer. */
+						? sprintf( __( 'The maximum offer is now %s.', 'bidflex' ), Money::format( $max ) )
+						: __( 'No lower offer is possible.', 'bidflex' ),
+					array(
+						'status'  => 409,
+						'max_bid' => $max,
+					)
+				);
+			}
+
+			/** This filter is documented in includes/Bids/BidService.php */
+			$error = apply_filters( 'bidfx_validate_bid', null, $auction, $user_id, $amount, $leading );
+			if ( is_wp_error( $error ) ) {
+				return $error;
+			}
+
+			$bid_id = BidRepository::insert(
+				array(
+					'auction_id' => $id,
+					'user_id'    => $user_id,
+					'amount'     => $amount,
+					'kind'       => 'offer',
+					'status'     => 'active',
+					'note'       => '' === $note ? null : $note,
+				)
+			);
+			if ( ! $bid_id ) {
+				return new \WP_Error( 'bidfx_db', __( 'The offer could not be saved. Please try again.', 'bidflex' ), array( 'status' => 500 ) );
+			}
+			if ( $leading ) {
+				BidRepository::set_status( (int) $leading->id, 'outbid' );
+			}
+
+			$bid = BidRepository::get( $bid_id );
+
+			/** This action is documented in includes/Bids/BidService.php */
+			do_action( 'bidfx_bid_committed', $auction, $bid, $leading );
+		} finally {
+			Lock::release( $id );
+		}
+
+		/** This action is documented in includes/Bids/BidService.php */
+		do_action( 'bidfx_bid_placed', $id, $bid, $leading );
+
+		return array(
+			'bid_id'   => $bid_id,
+			'amount'   => $amount,
+			'previous' => $leading,
+		);
+	}
+
+	/**
+	 * The admin chooses the winning offer of a reverse auction that has ended.
+	 *
+	 * @param int $auction_id Auction ID.
+	 * @param int $bid_id     Chosen offer.
+	 * @return true|\WP_Error
+	 */
+	public static function choose_offer( int $auction_id, int $bid_id ) {
+		$bid = BidRepository::get( $bid_id );
+		if ( ! $bid || (int) $bid->auction_id !== $auction_id || ! in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
+			return new \WP_Error( 'bidfx_bid', __( 'This offer cannot be chosen.', 'bidflex' ) );
+		}
+
+		if ( ! Lock::acquire( $auction_id ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'The auction is busy. Please try again.', 'bidflex' ) );
+		}
+
+		try {
+			if ( ! StateMachine::transition( $auction_id, StateMachine::PENDING_CHOICE, StateMachine::AWARDED ) ) {
+				return new \WP_Error( 'bidfx_state', __( 'An offer can only be chosen when the auction has ended and no offer has been chosen yet.', 'bidflex' ) );
+			}
+			update_post_meta( $auction_id, '_bidfx_winner_bid_id', $bid_id );
+			update_post_meta( $auction_id, '_bidfx_winner_user_id', (int) $bid->user_id );
+			update_post_meta( $auction_id, '_bidfx_final_price', (int) $bid->amount );
+			BidRepository::set_status( $bid_id, 'winning' );
+		} finally {
+			Lock::release( $auction_id );
+		}
+
+		/**
+		 * Fires after the admin chooses the winning offer of a reverse auction.
+		 *
+		 * @param int    $auction_id Auction ID.
+		 * @param object $bid        Chosen offer.
+		 */
+		do_action( 'bidfx_offer_chosen', $auction_id, BidRepository::get( $bid_id ) );
+
+		return true;
+	}
+
+	/**
+	 * Closes a reverse auction without choosing any offer.
+	 *
+	 * @param int $auction_id Auction ID.
+	 * @return true|\WP_Error
+	 */
+	public static function close_without_choice( int $auction_id ) {
+		if ( ! Lock::acquire( $auction_id ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'The auction is busy. Please try again.', 'bidflex' ) );
+		}
+		try {
+			$ok = StateMachine::transition( $auction_id, StateMachine::PENDING_CHOICE, StateMachine::UNSOLD );
+		} finally {
+			Lock::release( $auction_id );
+		}
+		if ( ! $ok ) {
+			return new \WP_Error( 'bidfx_state', __( 'That action is not possible in the current state of the auction.', 'bidflex' ) );
+		}
+
+		/**
+		 * Fires after a reverse auction is closed without choosing an offer.
+		 *
+		 * @param int $auction_id Auction ID.
+		 */
+		do_action( 'bidfx_offers_declined', $auction_id );
+		return true;
+	}
+
+	/**
 	 * Voids a bid (admin only). The leading bid is recalculated from the rest.
 	 * Only while the auction is still running.
 	 *
@@ -170,8 +346,8 @@ final class BidService {
 			BidRepository::set_status( $bid_id, 'void' );
 
 			// The new leader (if any) becomes the active bid again.
-			if ( 'forward' === $auction->type() ) {
-				$leading = BidRepository::leading( $id, 'DESC' );
+			if ( in_array( $auction->type(), array( 'forward', 'reverse' ), true ) ) {
+				$leading = BidRepository::leading( $id, 'reverse' === $auction->type() ? 'ASC' : 'DESC' );
 				if ( $leading ) {
 					BidRepository::set_status( (int) $leading->id, 'active' );
 				}

@@ -97,6 +97,11 @@ final class Routes {
 						'type'    => 'boolean',
 						'default' => false,
 					),
+					// Reverse auctions: optional comment of the offer.
+					'note'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 				),
 			)
 		);
@@ -210,7 +215,10 @@ final class Routes {
 		}
 
 		$user_id = get_current_user_id();
-		$result  = BidService::place_bid( $auction, $user_id, $amount );
+		$reverse = 'reverse' === $auction->type();
+		$result  = $reverse
+			? BidService::place_offer( $auction, $user_id, $amount, (string) $request['note'] )
+			: BidService::place_bid( $auction, $user_id, $amount );
 		if ( is_wp_error( $result ) ) {
 			// Send the fresh state along, so the card shows the new minimum.
 			$fresh = $auction->fresh();
@@ -226,11 +234,17 @@ final class Routes {
 			rest_ensure_response(
 				array(
 					'success' => true,
-					'message' => sprintf(
-						/* translators: %s: bid amount. */
-						__( 'Your bid of %s has been placed. You have the highest bid.', 'bidflex' ),
-						Money::format( $result['amount'] )
-					),
+					'message' => $reverse
+						? sprintf(
+							/* translators: %s: offer amount. */
+							__( 'Your offer of %s has been sent. It is the lowest offer right now.', 'bidflex' ),
+							Money::format( $result['amount'] )
+						)
+						: sprintf(
+							/* translators: %s: bid amount. */
+							__( 'Your bid of %s has been placed. You have the highest bid.', 'bidflex' ),
+							Money::format( $result['amount'] )
+						),
 					'auction' => AuctionView::data( $auction, $user_id ),
 				)
 			)

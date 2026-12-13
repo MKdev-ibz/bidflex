@@ -101,6 +101,8 @@ final class AuctionView {
 
 		if ( 'forward' === $auction->type() ) {
 			$data = self::forward_data( $auction, $user_id, $data );
+		} elseif ( 'reverse' === $auction->type() ) {
+			$data = self::reverse_data( $auction, $user_id, $data );
 		}
 
 		if ( 'ended' === $phase ) {
@@ -157,14 +159,59 @@ final class AuctionView {
 	}
 
 	/**
-	 * Anonymised bid history: "Bidder 1, 2, 3…" (fixed number per auction,
-	 * in order of each person's first bid) and "You" for the current user.
+	 * Reverse auction: maximum next offer, the provider's position and the
+	 * anonymised offers. Comments are only shown to the admin.
 	 *
-	 * @param int $auction_id Auction ID.
-	 * @param int $user_id    Current user.
+	 * @param Auction             $auction Auction.
+	 * @param int                 $user_id Current user.
+	 * @param array<string,mixed> $data    Payload so far.
+	 * @return array<string,mixed>
+	 */
+	private static function reverse_data( Auction $auction, int $user_id, array $data ): array {
+		$leading = BidRepository::leading( $auction->id(), 'ASC' );
+		$max     = ReverseType::max_offer( $auction, $leading );
+		$history = self::history( $auction->id(), $user_id, 'reverse' );
+
+		if ( $leading ) {
+			$data['price']['label'] = __( 'Lowest offer', 'bidflex' );
+		} elseif ( $auction->amount( 'start_price' ) > 0 ) {
+			$data['price']['label'] = __( 'Maximum budget', 'bidflex' );
+		} else {
+			$data['price']['label'] = __( 'No offers yet', 'bidflex' );
+		}
+
+		$data['bid'] = array(
+			'max'           => $max,
+			'max_formatted' => null === $max ? '' : Money::format( $max ),
+			'max_input'     => ( null === $max || $max <= 0 ) ? '' : Money::to_local_input( $max ),
+			'reserve'       => '',
+		);
+
+		$status = '';
+		if ( $user_id > 0 && $leading ) {
+			if ( (int) $leading->user_id === $user_id ) {
+				$status = 'leading';
+			} elseif ( $history['has_mine'] ) {
+				$status = 'outbid';
+			}
+		}
+		$data['user']['status'] = $status;
+		$data['history']        = $history['rows'];
+
+		return $data;
+	}
+
+	/**
+	 * Anonymised bid history: "Bidder 1, 2, 3…" ("Provider N" in reverse
+	 * auctions), with a fixed number per auction in order of each person's
+	 * first bid, and "You" for the current user.
+	 *
+	 * @param int    $auction_id Auction ID.
+	 * @param int    $user_id    Current user.
+	 * @param string $type       Auction type.
 	 * @return array{rows:array<int,array<string,mixed>>,has_mine:bool}
 	 */
-	public static function history( int $auction_id, int $user_id ): array {
+	public static function history( int $auction_id, int $user_id, string $type = 'forward' ): array {
 		$bids = array_reverse( BidRepository::for_auction( $auction_id ) ); // Oldest first.
 
 		$numbers  = array();
@@ -187,8 +234,14 @@ final class AuctionView {
 			$rows[]   = array(
 				'bidder' => $mine
 					? __( 'You', 'bidflex' )
-					/* translators: %d: bidder number. */
-					: sprintf( __( 'Bidder %d', 'bidflex' ), $numbers[ $key ] ),
+					: sprintf(
+						'reverse' === $type
+							/* translators: %d: provider number. */
+							? __( 'Provider %d', 'bidflex' )
+							/* translators: %d: bidder number. */
+							: __( 'Bidder %d', 'bidflex' ),
+						$numbers[ $key ]
+					),
 				'is_you' => $mine,
 				'amount' => Money::format( (int) $bid->amount ),
 				'time'   => Dates::format( (int) strtotime( $bid->created_at . ' UTC' ) ),
@@ -251,6 +304,22 @@ final class AuctionView {
 		$final = $auction->amount( 'final_price' );
 
 		$state = $auction->state();
+
+		if ( 'reverse' === $auction->type() ) {
+			switch ( $state ) {
+				case StateMachine::AWARDED:
+					return $is_winner
+						/* translators: %s: chosen offer. */
+						? sprintf( __( 'Your offer of %s has been chosen. We will contact you shortly.', 'bidflex' ), Money::format( $final ) )
+						: __( 'The auction has ended and an offer has been chosen.', 'bidflex' );
+				case StateMachine::PENDING_CHOICE:
+					return __( 'The auction has ended. The offers are being reviewed.', 'bidflex' );
+				case StateMachine::CANCELLED:
+					return __( 'This auction was cancelled.', 'bidflex' );
+				default:
+					return __( 'The auction has ended without choosing an offer.', 'bidflex' );
+			}
+		}
 
 		if ( $is_winner ) {
 			if ( StateMachine::PAID === $state ) {

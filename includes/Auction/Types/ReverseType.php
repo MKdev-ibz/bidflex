@@ -64,8 +64,62 @@ final class ReverseType implements TypeInterface {
 		$errors = array();
 		if ( empty( $data['min_step'] ) ) {
 			$errors[] = __( 'The minimum decrement must be greater than zero.', 'bidflex' );
+		} elseif ( ! empty( $data['start_price'] ) && $data['min_step'] >= $data['start_price'] ) {
+			$errors[] = __( 'The minimum decrement must be lower than the maximum budget.', 'bidflex' );
 		}
 		return $errors;
+	}
+
+	/**
+	 * Highest amount the next offer can have: the budget for the first offer
+	 * (null = no limit), then the lowest offer minus the minimum decrement.
+	 * 0 means no lower offer is possible any more.
+	 *
+	 * @param Auction     $auction Auction.
+	 * @param object|null $leading Lowest offer (null = no offers).
+	 */
+	public static function max_offer( Auction $auction, ?object $leading ): ?int {
+		if ( $leading ) {
+			$max = max( 0, (int) $leading->amount - max( 1, $auction->amount( 'min_step' ) ) );
+		} else {
+			$budget = $auction->amount( 'start_price' );
+			$max    = $budget > 0 ? $budget : null;
+		}
+
+		/**
+		 * Filters the maximum next offer of a reverse auction (null = no limit).
+		 *
+		 * @param int|null    $max     Maximum, in cents.
+		 * @param Auction     $auction Auction.
+		 * @param object|null $leading Lowest offer.
+		 */
+		$max = apply_filters( 'bidfx_max_offer', $max, $auction, $leading );
+		return null === $max ? null : (int) $max;
+	}
+
+	/**
+	 * Best (lowest, which is also the latest) live offer of each provider, lowest first.
+	 *
+	 * @param int $auction_id Auction ID.
+	 * @return object[]
+	 */
+	public static function best_per_provider( int $auction_id ): array {
+		$best = array();
+		foreach ( BidRepository::for_auction( $auction_id ) as $bid ) {
+			if ( ! in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
+				continue;
+			}
+			$key = (int) $bid->user_id > 0 ? 'u' . $bid->user_id : 'b' . $bid->id;
+			if ( ! isset( $best[ $key ] ) || (int) $bid->amount < (int) $best[ $key ]->amount ) {
+				$best[ $key ] = $bid;
+			}
+		}
+		$best = array_values( $best );
+		usort(
+			$best,
+			static fn( $a, $b ) => array( (int) $a->amount, $a->created_at ) <=> array( (int) $b->amount, $b->created_at )
+		);
+		return $best;
 	}
 
 	/**

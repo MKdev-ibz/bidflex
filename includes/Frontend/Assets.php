@@ -71,6 +71,10 @@ final class Assets {
 					'confirmBid' => __( 'Do you want to bid %s? If you win, you commit to pay this amount.', 'bidflex' ),
 					/* translators: %s: minimum bid. */
 					'tooLow'     => __( 'The minimum bid is %s.', 'bidflex' ),
+					/* translators: %s: offer amount. */
+					'confirmOffer' => __( 'Do you want to offer %s? If your offer is chosen, you commit to provide it for this amount.', 'bidflex' ),
+					/* translators: %s: maximum offer. */
+					'tooHigh'    => __( 'The maximum offer is %s.', 'bidflex' ),
 					'invalid'    => __( 'Enter a valid amount.', 'bidflex' ),
 					'terms'      => __( 'Please accept the auction terms.', 'bidflex' ),
 					'error'      => __( 'Something went wrong. Please try again.', 'bidflex' ),

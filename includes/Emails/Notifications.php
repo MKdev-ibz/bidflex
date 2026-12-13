@@ -9,6 +9,7 @@ namespace Bidflex\Emails;
 
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
+use Bidflex\Bids\BidRepository;
 use Bidflex\Dates;
 use Bidflex\Money;
 use Bidflex\Payments\PaymentService;
@@ -30,6 +31,107 @@ final class Notifications {
 		add_action( 'bidfx_payment_completed', array( $this, 'payment_completed' ) );
 		add_action( 'bidfx_auction_closed', array( $this, 'closed_without_payment' ), 20, 2 );
 		add_action( 'bidfx_bid_placed', array( $this, 'outbid' ), 10, 3 );
+		add_action( 'bidfx_offer_chosen', array( $this, 'offer_chosen' ), 10, 2 );
+		add_action( 'bidfx_offers_declined', array( $this, 'offers_declined' ) );
+	}
+
+	/**
+	 * Reverse auction: the chosen provider and the others.
+	 *
+	 * @param int    $auction_id Auction ID.
+	 * @param object $bid        Chosen offer.
+	 */
+	public function offer_chosen( $auction_id, $bid ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction || ! $bid ) {
+			return;
+		}
+		$title  = $this->title( $auction );
+		$winner = get_userdata( (int) $bid->user_id );
+
+		if ( $winner instanceof \WP_User ) {
+			Mailer::send(
+				$winner->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'Your offer has been chosen: %s', 'bidflex' ), $title ),
+				array(
+					sprintf(
+						/* translators: 1: user name, 2: auctioned item, 3: offer amount. */
+						__( 'Hello %1$s, your offer for “%2$s” (%3$s) has been chosen.', 'bidflex' ),
+						$winner->display_name,
+						$title,
+						Money::format( (int) $bid->amount )
+					),
+					__( 'We will contact you shortly to arrange the next steps.', 'bidflex' ),
+				)
+			);
+		}
+
+		foreach ( $this->participants( $auction, (int) $bid->user_id ) as $user ) {
+			Mailer::send(
+				$user->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'Your offer was not chosen: %s', 'bidflex' ), $title ),
+				array(
+					sprintf(
+						/* translators: 1: user name, 2: auctioned item. */
+						__( 'Hello %1$s, thank you for your offer for “%2$s”. This time another offer has been chosen.', 'bidflex' ),
+						$user->display_name,
+						$title
+					),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Reverse auction closed without choosing: every participant.
+	 *
+	 * @param int $auction_id Auction ID.
+	 */
+	public function offers_declined( $auction_id ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction ) {
+			return;
+		}
+		$title = $this->title( $auction );
+		foreach ( $this->participants( $auction, 0 ) as $user ) {
+			Mailer::send(
+				$user->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'Auction closed: %s', 'bidflex' ), $title ),
+				array(
+					sprintf(
+						/* translators: 1: user name, 2: auctioned item. */
+						__( 'Hello %1$s, thank you for your offer for “%2$s”. The auction has been closed without choosing any offer.', 'bidflex' ),
+						$user->display_name,
+						$title
+					),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Users with a live bid or offer in an auction, except one.
+	 *
+	 * @param Auction $auction Auction.
+	 * @param int     $except  User ID to leave out.
+	 * @return \WP_User[]
+	 */
+	private function participants( Auction $auction, int $except ): array {
+		$users = array();
+		foreach ( BidRepository::for_auction( $auction->id() ) as $row ) {
+			$uid = (int) $row->user_id;
+			if ( $uid <= 0 || $uid === $except || isset( $users[ $uid ] ) || ! in_array( $row->status, BidRepository::LIVE_STATUSES, true ) ) {
+				continue;
+			}
+			$user = get_userdata( $uid );
+			if ( $user instanceof \WP_User ) {
+				$users[ $uid ] = $user;
+			}
+		}
+		return array_values( $users );
 	}
 
 	/**
@@ -62,6 +164,32 @@ final class Notifications {
 
 		$title = $this->title( $auction );
 		$url   = get_permalink( $auction->host_id() );
+
+		if ( 'reverse' === $auction->type() ) {
+			Mailer::send(
+				$user->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'There is a lower offer: %s', 'bidflex' ), $title ),
+				array(
+					sprintf(
+						/* translators: 1: user name, 2: auctioned item, 3: lowest offer. */
+						__( 'Hello %1$s, someone has sent a lower offer for “%2$s”. The lowest offer is now %3$s.', 'bidflex' ),
+						$user->display_name,
+						$title,
+						Money::format( (int) $bid->amount )
+					),
+					sprintf(
+						/* translators: %s: end date. */
+						__( 'The auction ends on %s.', 'bidflex' ),
+						Dates::format( $auction->end() )
+					),
+				),
+				$url ? $url . '#bidfx-' . $auction->id() : '',
+				__( 'Improve your offer', 'bidflex' )
+			);
+			return;
+		}
+
 		Mailer::send(
 			$user->user_email,
 			/* translators: %s: auctioned item. */
