@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T10:57:09+01:00\n"
-"Project-Id-Version: Bidflex 0.1.0\n"
+"POT-Creation-Date: 2026-12-21T17:00:00+01:00\n"
+"Project-Id-Version: Bidflex 0.1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bidflex\n"
 "X-Domain: bidflex\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -278,7 +278,7 @@ msgstr ""
 #: includes/Admin/AuctionEditor.php:647
 #: includes/Admin/AuctionEditor.php:676
 #: includes/Admin/OfferChoice.php:146
-#: includes/Admin/PaymentActions.php:119
+#: includes/Admin/PaymentActions.php:128
 msgid "You are not allowed to do this."
 msgstr ""
 
@@ -434,19 +434,23 @@ msgstr ""
 msgid "Order #%s"
 msgstr ""
 
-#: includes/Admin/PaymentActions.php:98
+#: includes/Admin/PaymentActions.php:99
+msgid "Payments received that did not match. Check them in your payment provider and refund them if needed:"
+msgstr ""
+
+#: includes/Admin/PaymentActions.php:107
 msgid "The winner deleted their account before paying."
 msgstr ""
 
-#: includes/Admin/PaymentActions.php:220
+#: includes/Admin/PaymentActions.php:229
 msgid "Done."
 msgstr ""
 
-#: includes/Admin/PaymentActions.php:221
+#: includes/Admin/PaymentActions.php:230
 msgid "A new draft auction was created with the same post and prices. Set the dates and publish it."
 msgstr ""
 
-#: includes/Admin/PaymentActions.php:222
+#: includes/Admin/PaymentActions.php:231
 #: includes/Bids/BidService.php:338
 msgid "That action is not possible in the current state of the auction."
 msgstr ""
@@ -567,7 +571,7 @@ msgid "0 = no reminder."
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:193
-#: includes/Payments/StripeGateway.php:46
+#: includes/Payments/StripeGateway.php:50
 msgid "Stripe"
 msgstr ""
 
@@ -951,6 +955,7 @@ msgstr ""
 #: includes/Bids/BidService.php:330
 #: includes/Bids/BidService.php:365
 #: includes/Bids/BidService.php:420
+#: includes/Payments/StripeGateway.php:106
 msgid "The auction is busy. Please try again."
 msgstr ""
 
@@ -1107,282 +1112,304 @@ msgstr ""
 msgid "Payment not received in time"
 msgstr ""
 
+#: includes/Emails/Catalog.php:46
+msgid "Unexpected payment (paid twice or with another amount)"
+msgstr ""
+
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:62
+#: includes/Emails/Notifications.php:63
 #, php-format
 msgid "The auction has ended: %s"
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item, 3: winning bid.
-#: includes/Emails/Notifications.php:67
+#: includes/Emails/Notifications.php:68
 #, php-format
 msgid "Hello %1$s, the auction for “%2$s” has ended. This time another bid won (%3$s). Thank you for taking part."
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item.
-#: includes/Emails/Notifications.php:74
+#: includes/Emails/Notifications.php:75
 #, php-format
 msgid "Hello %1$s, the auction for “%2$s” has ended without a sale because the reserve price was not reached. Thank you for taking part."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:106
+#: includes/Emails/Notifications.php:107
 #, php-format
 msgid "The auction ends soon: %s"
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item, 3: end date.
-#: includes/Emails/Notifications.php:110
+#: includes/Emails/Notifications.php:111
 #, php-format
 msgid "Hello %1$s, the auction for “%2$s” ends on %3$s."
 msgstr ""
 
-#: includes/Emails/Notifications.php:116
+#: includes/Emails/Notifications.php:117
 msgid "If you want to improve or add an offer, this is the moment."
 msgstr ""
 
-#: includes/Emails/Notifications.php:117
+#: includes/Emails/Notifications.php:118
 msgid "If you want to bid again, this is the moment."
 msgstr ""
 
-#: includes/Emails/Notifications.php:120
-#: includes/Emails/Notifications.php:581
+#: includes/Emails/Notifications.php:121
+#: includes/Emails/Notifications.php:615
 msgid "View auction"
 msgstr ""
 
-#: includes/Emails/Notifications.php:147
+#: includes/Emails/Notifications.php:148
 #, php-format
 msgid "Your offer has won: %s"
 msgstr ""
 
-#: includes/Emails/Notifications.php:149
+#: includes/Emails/Notifications.php:150
 #, php-format
 msgid "Your offer has been chosen: %s"
 msgstr ""
 
-#: includes/Emails/Notifications.php:154
+#: includes/Emails/Notifications.php:155
 #, php-format
 msgid "Hello %1$s, your offer for “%2$s” (%3$s) was the lowest and has won."
 msgstr ""
 
-#: includes/Emails/Notifications.php:156
+#: includes/Emails/Notifications.php:157
 #, php-format
 msgid "Hello %1$s, your offer for “%2$s” (%3$s) has been chosen."
 msgstr ""
 
-#: includes/Emails/Notifications.php:161
+#: includes/Emails/Notifications.php:162
 msgid "We will contact you shortly to arrange the next steps."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:172
+#: includes/Emails/Notifications.php:173
 #, php-format
 msgid "Your offer was not chosen: %s"
 msgstr ""
 
-#: includes/Emails/Notifications.php:177
+#: includes/Emails/Notifications.php:178
 #, php-format
 msgid "Hello %1$s, thank you for your offer for “%2$s”. This time a lower offer has won."
 msgstr ""
 
-#: includes/Emails/Notifications.php:179
+#: includes/Emails/Notifications.php:180
 #, php-format
 msgid "Hello %1$s, thank you for your offer for “%2$s”. This time another offer has been chosen."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:205
+#: includes/Emails/Notifications.php:206
 #, php-format
 msgid "Auction closed: %s"
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item.
-#: includes/Emails/Notifications.php:209
+#: includes/Emails/Notifications.php:210
 #, php-format
 msgid "Hello %1$s, thank you for your offer for “%2$s”. The auction has been closed without choosing any offer."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:277
+#: includes/Emails/Notifications.php:278
 #, php-format
 msgid "There is a lower offer: %s"
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item, 3: lowest offer.
-#: includes/Emails/Notifications.php:281
+#: includes/Emails/Notifications.php:282
 #, php-format
 msgid "Hello %1$s, someone has sent a lower offer for “%2$s”. The lowest offer is now %3$s."
 msgstr ""
 
 #. translators: %s: end date.
-#: includes/Emails/Notifications.php:288
-#: includes/Emails/Notifications.php:314
+#: includes/Emails/Notifications.php:289
+#: includes/Emails/Notifications.php:315
 #, php-format
 msgid "The auction ends on %s."
 msgstr ""
 
-#: includes/Emails/Notifications.php:293
+#: includes/Emails/Notifications.php:294
 msgid "Improve your offer"
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:303
+#: includes/Emails/Notifications.php:304
 #, php-format
 msgid "You have been outbid: %s"
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item, 3: new highest bid.
-#: includes/Emails/Notifications.php:307
+#: includes/Emails/Notifications.php:308
 #, php-format
 msgid "Hello %1$s, someone has placed a higher bid on “%2$s”. The highest bid is now %3$s."
 msgstr ""
 
-#: includes/Emails/Notifications.php:319
+#: includes/Emails/Notifications.php:320
 msgid "Bid again"
 msgstr ""
 
 #. translators: 1: user name, 2: auctioned item, 3: final price.
-#: includes/Emails/Notifications.php:344
+#: includes/Emails/Notifications.php:345
 #, php-format
 msgid "Hello %1$s, congratulations! You won the auction for “%2$s” for %3$s."
 msgstr ""
 
 #. translators: 1: amount, 2: deadline.
-#: includes/Emails/Notifications.php:353
+#: includes/Emails/Notifications.php:354
 #, php-format
 msgid "Please pay %1$s before %2$s. After that date the auction may be offered to someone else."
 msgstr ""
 
-#: includes/Emails/Notifications.php:357
+#: includes/Emails/Notifications.php:358
 msgid "You will need to log in with the account you used to bid."
 msgstr ""
 
-#: includes/Emails/Notifications.php:359
+#: includes/Emails/Notifications.php:360
 msgid "We will contact you shortly to arrange the payment."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:365
+#: includes/Emails/Notifications.php:366
 #, php-format
 msgid "You won the auction: %s"
 msgstr ""
 
-#: includes/Emails/Notifications.php:368
-#: includes/Emails/Notifications.php:423
+#: includes/Emails/Notifications.php:369
+#: includes/Emails/Notifications.php:424
 #: templates/auction-card.php:216
 #: templates/my-auctions.php:59
 msgid "Pay now"
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:377
+#: includes/Emails/Notifications.php:378
 #, php-format
 msgid "Auction won: %s"
 msgstr ""
 
 #. translators: 1: auctioned item, 2: winner, 3: price.
-#: includes/Emails/Notifications.php:381
+#: includes/Emails/Notifications.php:382
 #, php-format
 msgid "The auction for “%1$s” was won by %2$s for %3$s."
 msgstr ""
 
 #. translators: 1: payment method, 2: deadline.
-#: includes/Emails/Notifications.php:388
+#: includes/Emails/Notifications.php:389
 #, php-format
 msgid "Payment method: %1$s. Deadline: %2$s."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:412
+#: includes/Emails/Notifications.php:413
 #, php-format
 msgid "Reminder: payment pending for %s"
 msgstr ""
 
 #. translators: 1: auctioned item, 2: amount, 3: deadline.
-#: includes/Emails/Notifications.php:416
+#: includes/Emails/Notifications.php:417
 #, php-format
 msgid "The payment for “%1$s” (%2$s) is still pending. The deadline is %3$s."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:446
+#: includes/Emails/Notifications.php:447
 #, php-format
 msgid "The winner deleted their account: %s"
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:449
+#: includes/Emails/Notifications.php:450
 #, php-format
 msgid "The account of the winner of “%s” was deleted before paying, so the payment can no longer be completed."
 msgstr ""
 
-#: includes/Emails/Notifications.php:450
+#: includes/Emails/Notifications.php:451
 msgid "The auction is now marked as “payment expired” and the pending payment has been cancelled. You can relaunch it or close it without sale from the auction screen."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:462
+#: includes/Emails/Notifications.php:463
 #, php-format
 msgid "Payment deadline expired: %s"
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:465
+#: includes/Emails/Notifications.php:466
 #, php-format
 msgid "The deadline to pay for “%s” has expired. If you think this is a mistake, please contact us."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:474
+#: includes/Emails/Notifications.php:475
 #, php-format
 msgid "Payment not received: %s"
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:477
+#: includes/Emails/Notifications.php:478
 #, php-format
 msgid "The winner of “%s” did not pay in time. You can give them a new deadline, relaunch the auction or close it from the auction screen."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:500
-#: includes/Emails/Notifications.php:512
+#: includes/Emails/Notifications.php:499
 #, php-format
-msgid "Payment received: %s"
+msgid "Unexpected payment, please check it: %s"
 msgstr ""
 
 #. translators: 1: amount, 2: auctioned item.
 #: includes/Emails/Notifications.php:503
 #, php-format
+msgid "A payment of %1$s for “%2$s” has been received, but it does not match what the auction was waiting for. It may have been paid twice."
+msgstr ""
+
+#. translators: %s: payment reference.
+#: includes/Emails/Notifications.php:509
+#, php-format
+msgid "The auction has not changed. Check the payment in your payment provider and refund it if needed. Reference: %s"
+msgstr ""
+
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:534
+#: includes/Emails/Notifications.php:546
+#, php-format
+msgid "Payment received: %s"
+msgstr ""
+
+#. translators: 1: amount, 2: auctioned item.
+#: includes/Emails/Notifications.php:537
+#, php-format
 msgid "We have received your payment of %1$s for “%2$s”. Thank you!"
 msgstr ""
 
 #. translators: 1: amount, 2: auctioned item.
-#: includes/Emails/Notifications.php:515
+#: includes/Emails/Notifications.php:549
 #, php-format
 msgid "The winner has paid %1$s for “%2$s”."
 msgstr ""
 
 #. translators: 1: auctioned item, 2: provider, 3: offer amount.
-#: includes/Emails/Notifications.php:544
+#: includes/Emails/Notifications.php:578
 #, php-format
 msgid "The reverse auction for “%1$s” has ended. The lowest offer, from %2$s, is %3$s."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:551
+#: includes/Emails/Notifications.php:585
 #, php-format
 msgid "The auction for “%s” has ended. Choose the winning offer from the auction screen."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:554
+#: includes/Emails/Notifications.php:588
 #, php-format
 msgid "The auction for “%s” ended without a buyer."
 msgstr ""
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:561
+#: includes/Emails/Notifications.php:595
 #, php-format
 msgid "Auction ended: %s"
 msgstr ""
@@ -1626,38 +1653,42 @@ msgid "This auction is paid directly to the seller, who will contact you."
 msgstr ""
 
 #. translators: 1: auctioned post title, 2: auction ID.
-#: includes/Payments/PaymentService.php:111
+#: includes/Payments/PaymentService.php:117
 #, php-format
 msgid "%1$s (auction #%2$d)"
 msgstr ""
 
 #. translators: 1: amount charged now, 2: final price.
-#: includes/Payments/PaymentService.php:119
+#: includes/Payments/PaymentService.php:125
 #, php-format
 msgid "deposit of %1$s out of %2$s"
 msgstr ""
 
-#: includes/Payments/PaymentService.php:248
+#: includes/Payments/PaymentService.php:254
 msgid "This payment link is not valid."
 msgstr ""
 
-#: includes/Payments/PaymentService.php:259
+#: includes/Payments/PaymentService.php:265
 msgid "This payment link has expired. Please contact us."
 msgstr ""
 
-#: includes/Payments/PaymentService.php:267
+#: includes/Payments/PaymentService.php:273
 msgid "This payment link belongs to another account. Log in with the account you used to bid."
 msgstr ""
 
-#: includes/Payments/StripeGateway.php:135
+#: includes/Payments/StripeGateway.php:162
+msgid "Your payment is being processed. You will receive an email when it is confirmed."
+msgstr ""
+
+#: includes/Payments/StripeGateway.php:228
 msgid "Stripe did not return a payment page."
 msgstr ""
 
-#: includes/Payments/StripeGateway.php:164
+#: includes/Payments/StripeGateway.php:270
 msgid "Stripe is not configured."
 msgstr ""
 
-#: includes/Payments/StripeGateway.php:186
+#: includes/Payments/StripeGateway.php:292
 msgid "Stripe returned an error."
 msgstr ""
 

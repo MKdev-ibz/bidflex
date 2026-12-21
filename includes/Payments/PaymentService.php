@@ -24,6 +24,12 @@ final class PaymentService {
 	const CRON_REMINDER = 'bidfx_cron_payment_reminder';
 	const CRON_EXPIRE   = 'bidfx_cron_payment_expire';
 
+	// Results of settle().
+	const SETTLED    = 'settled';
+	const DUPLICATE  = 'duplicate';
+	const BUSY       = 'busy';
+	const UNEXPECTED = 'unexpected';
+
 	/**
 	 * Gateway instances.
 	 *
@@ -284,20 +290,51 @@ final class PaymentService {
 	 * @return bool True when this call marked it.
 	 */
 	public static function mark_paid( int $auction_id, string $reference = '' ): bool {
+		return self::SETTLED === self::settle( $auction_id, $reference );
+	}
+
+	/**
+	 * Applies a payment to an auction. Each reference counts only once, even if
+	 * the auction waits for another payment afterwards (deposit + rest).
+	 *
+	 * @param int           $auction_id Auction ID.
+	 * @param string        $reference  Payment reference (order, session…).
+	 * @param callable|null $matches    Receives the Auction as it is now, under the lock. Return false if the payment is not the expected one.
+	 * @return string SETTLED, DUPLICATE, BUSY (try again) or UNEXPECTED.
+	 */
+	public static function settle( int $auction_id, string $reference, ?callable $matches = null ): string {
 		if ( ! Lock::acquire( $auction_id ) ) {
-			return false;
+			return self::BUSY;
 		}
 		try {
-			$state = (string) get_post_meta( $auction_id, StateMachine::META_KEY, true );
-			if ( ! in_array( $state, array( StateMachine::AWAITING_PAYMENT, StateMachine::PAYMENT_EXPIRED ), true ) ) {
-				return false;
+			// Another request may have changed it while this one waited for the lock.
+			clean_post_cache( $auction_id );
+			$auction = Auction::get( $auction_id );
+			if ( ! $auction ) {
+				return self::UNEXPECTED;
+			}
+
+			// "manual:<user>" is not unique: the same person can mark the deposit and the rest.
+			$unique = '' !== $reference && ! str_starts_with( $reference, 'manual:' );
+			$used   = array_filter( (array) $auction->meta( 'paid_refs' ) );
+			if ( $unique && ( in_array( $reference, $used, true ) || (string) $auction->meta( 'paid_ref' ) === $reference ) ) {
+				return self::DUPLICATE;
+			}
+
+			$state = $auction->state();
+			if ( ! in_array( $state, array( StateMachine::AWAITING_PAYMENT, StateMachine::PAYMENT_EXPIRED ), true ) || ( $matches && ! $matches( $auction ) ) ) {
+				return self::UNEXPECTED;
 			}
 			if ( ! StateMachine::transition( $auction_id, $state, StateMachine::PAID ) ) {
-				return false;
+				return self::BUSY;
 			}
 			update_post_meta( $auction_id, '_bidfx_paid_at', time() );
 			if ( '' !== $reference ) {
 				update_post_meta( $auction_id, '_bidfx_paid_ref', $reference );
+			}
+			if ( $unique ) {
+				$used[] = $reference;
+				update_post_meta( $auction_id, '_bidfx_paid_refs', array_values( $used ) );
 			}
 			self::unschedule( $auction_id );
 		} finally {
@@ -311,7 +348,62 @@ final class PaymentService {
 		 * @param string $reference  Payment reference.
 		 */
 		do_action( 'bidfx_payment_completed', $auction_id, $reference );
-		return true;
+		return self::SETTLED;
+	}
+
+	/**
+	 * Notes down money received that does not match what the auction was waiting
+	 * for (paid twice, another amount…), so the administration can refund it.
+	 *
+	 * @param int    $auction_id Auction ID.
+	 * @param string $reference  Payment reference.
+	 * @param int    $amount     Amount in cents.
+	 * @param string $currency   Currency code.
+	 * @return string SETTLED when noted now, DUPLICATE if it already was, or BUSY (try again).
+	 */
+	public static function note_unexpected( int $auction_id, string $reference, int $amount, string $currency ): string {
+		if ( ! Lock::acquire( $auction_id ) ) {
+			return self::BUSY;
+		}
+		try {
+			clean_post_cache( $auction_id );
+			$list = array_filter( (array) get_post_meta( $auction_id, '_bidfx_unexpected_payments', true ), 'is_array' );
+			if ( in_array( $reference, array_column( $list, 'ref' ), true ) ) {
+				return self::DUPLICATE;
+			}
+			$payment = array(
+				'ref'      => $reference,
+				'amount'   => $amount,
+				'currency' => strtoupper( $currency ),
+				'time'     => time(),
+			);
+			$list[]  = $payment;
+			update_post_meta( $auction_id, '_bidfx_unexpected_payments', array_values( $list ) );
+		} finally {
+			Lock::release( $auction_id );
+		}
+
+		/**
+		 * Fires when a payment is received that the auction was not waiting for.
+		 *
+		 * @param int                 $auction_id Auction ID.
+		 * @param array<string,mixed> $payment    ref, amount (cents), currency and time.
+		 */
+		do_action( 'bidfx_unexpected_payment', $auction_id, $payment );
+		return self::SETTLED;
+	}
+
+	/**
+	 * Amount of an unexpected payment, in its own currency.
+	 *
+	 * @param array<string,mixed> $payment Payment noted by note_unexpected().
+	 */
+	public static function unexpected_amount( array $payment ): string {
+		$currency = (string) ( $payment['currency'] ?? '' );
+		$amount   = (int) ( $payment['amount'] ?? 0 );
+		return strtoupper( (string) Settings::get( 'currency_code' ) ) === $currency
+			? Money::format( $amount )
+			: number_format_i18n( $amount / 100, 2 ) . ' ' . $currency;
 	}
 
 	/**

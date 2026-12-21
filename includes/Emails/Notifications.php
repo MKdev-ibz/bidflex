@@ -31,6 +31,7 @@ final class Notifications {
 		add_action( 'bidfx_payment_reminder_due', array( $this, 'payment_reminder' ) );
 		add_action( 'bidfx_payment_expired', array( $this, 'payment_expired' ), 10, 2 );
 		add_action( 'bidfx_payment_completed', array( $this, 'payment_completed' ) );
+		add_action( 'bidfx_unexpected_payment', array( $this, 'unexpected_payment' ), 10, 2 );
 		add_action( 'bidfx_auction_closed', array( $this, 'closed_without_payment' ), 20, 3 );
 		add_action( 'bidfx_bid_placed', array( $this, 'outbid' ), 10, 3 );
 		add_action( 'bidfx_offer_chosen', array( $this, 'offer_chosen' ), 10, 2 );
@@ -475,6 +476,39 @@ final class Notifications {
 			array(
 				/* translators: %s: auctioned item. */
 				sprintf( __( 'The winner of “%s” did not pay in time. You can give them a new deadline, relaunch the auction or close it from the auction screen.', 'bidflex' ), $title ),
+			)
+		);
+	}
+
+	/**
+	 * Admin: money received that the auction was not waiting for.
+	 *
+	 * @param int                 $auction_id Auction ID.
+	 * @param array<string,mixed> $payment    ref, amount, currency and time.
+	 */
+	public function unexpected_payment( $auction_id, $payment ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction || ! is_array( $payment ) ) {
+			return;
+		}
+		$title = $this->title( $auction );
+		$this->to_admin(
+			'admin_unexpected_payment',
+			$auction,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Unexpected payment, please check it: %s', 'bidflex' ), $title ),
+			array(
+				sprintf(
+					/* translators: 1: amount, 2: auctioned item. */
+					__( 'A payment of %1$s for “%2$s” has been received, but it does not match what the auction was waiting for. It may have been paid twice.', 'bidflex' ),
+					PaymentService::unexpected_amount( $payment ),
+					$title
+				),
+				sprintf(
+					/* translators: %s: payment reference. */
+					__( 'The auction has not changed. Check the payment in your payment provider and refund it if needed. Reference: %s', 'bidflex' ),
+					(string) ( $payment['ref'] ?? '' )
+				),
 			)
 		);
 	}

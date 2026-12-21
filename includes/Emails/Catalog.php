@@ -43,6 +43,7 @@ final class Catalog {
 				'admin_ended'            => __( 'Auction ended without payment (unsold, awarded or pending your choice)', 'bidflex' ),
 				'admin_payment_expired'  => __( 'Payment not received in time', 'bidflex' ),
 				'admin_payment_received' => __( 'Payment received', 'bidflex' ),
+				'admin_unexpected_payment' => __( 'Unexpected payment (paid twice or with another amount)', 'bidflex' ),
 			),
 		);
 

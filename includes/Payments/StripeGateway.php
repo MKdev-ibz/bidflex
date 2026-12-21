@@ -8,6 +8,8 @@
 namespace Bidflex\Payments;
 
 use Bidflex\Auction\Auction;
+use Bidflex\Auction\StateMachine;
+use Bidflex\Lock;
 use Bidflex\Rest\Routes;
 use Bidflex\Settings;
 
@@ -30,6 +32,8 @@ final class StripeGateway implements GatewayInterface {
 		add_action( 'rest_api_init', array( $this, 'register_route' ) );
 		add_action( 'template_redirect', array( $this, 'handle_return' ) );
 		add_filter( 'allowed_redirect_hosts', array( $this, 'allow_checkout_host' ) );
+		// Before add-ons start another payment (which forgets the session).
+		add_action( 'bidfx_payment_completed', array( $this, 'close_if_paid_elsewhere' ), 5, 2 );
 	}
 
 	/**
@@ -97,16 +101,105 @@ final class StripeGateway implements GatewayInterface {
 	 * {@inheritDoc}
 	 */
 	public function checkout_url( Auction $auction ) {
+		// One payment page at a time: two clicks (or two tabs) must not end in two charges.
+		if ( ! Lock::acquire( $auction->id() ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'The auction is busy. Please try again.', 'bidflex' ) );
+		}
+		try {
+			$auction = $auction->fresh() ?? $auction;
+			$result  = StateMachine::AWAITING_PAYMENT === $auction->state() ? $this->current_session( $auction ) : $this->back_url( $auction );
+			if ( null === $result ) {
+				$result = $this->new_session( $auction );
+			}
+		} finally {
+			Lock::release( $auction->id() );
+		}
+
+		if ( is_array( $result ) ) {
+			// Already paid, but the notification has not arrived.
+			$this->confirm_session( $result );
+			return $this->back_url( $auction );
+		}
+		return $result;
+	}
+
+	/**
+	 * Page to go back to after paying.
+	 *
+	 * @param Auction $auction Auction.
+	 */
+	private function back_url( Auction $auction ): string {
+		$back = (string) get_permalink( $auction->host_id() );
+		return '' !== $back ? $back : home_url( '/' );
+	}
+
+	/**
+	 * Looks at the payment page opened before, if any.
+	 *
+	 * @param Auction $auction Auction awaiting payment.
+	 * @return string|array<string,mixed>|\WP_Error|null Its URL if it can still be used, the session if it is already paid, an error, or null when a new one is needed.
+	 */
+	private function current_session( Auction $auction ) {
+		$id = (string) $auction->meta( 'stripe_session' );
+		if ( '' === $id ) {
+			return null;
+		}
+
+		$session = $this->api( 'GET', 'checkout/sessions/' . rawurlencode( $id ) . '?expand[]=payment_intent' );
+		if ( is_wp_error( $session ) ) {
+			$data = $session->get_error_data();
+			// Not found: the keys or the mode changed. Any other error: unknown, so do not risk a second charge.
+			return 404 === ( is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0 ) ? null : $session;
+		}
+
+		$status = (string) ( $session['status'] ?? '' );
+		if ( 'complete' === $status ) {
+			if ( 'paid' === ( $session['payment_status'] ?? '' ) ) {
+				return $session;
+			}
+			$intent = is_array( $session['payment_intent'] ?? null ) ? $session['payment_intent'] : array();
+			return 'processing' === ( $intent['status'] ?? '' )
+				? new \WP_Error( 'bidfx_stripe_processing', __( 'Your payment is being processed. You will receive an email when it is confirmed.', 'bidflex' ) )
+				: null;
+		}
+		if ( 'open' === $status ) {
+			if ( ! empty( $session['url'] ) && $this->is_expected( $session, $auction ) ) {
+				return (string) $session['url'];
+			}
+			$closed = $this->api( 'POST', 'checkout/sessions/' . rawurlencode( $id ) . '/expire' );
+			return is_wp_error( $closed ) ? $closed : null;
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a session is for the amount and currency the auction is waiting for.
+	 *
+	 * @param array<string,mixed> $session Checkout Session object.
+	 * @param Auction             $auction Auction.
+	 */
+	private function is_expected( array $session, Auction $auction ): bool {
+		return (int) ( $session['amount_total'] ?? -1 ) === (int) $auction->meta( 'payment_amount' )
+			&& strtolower( (string) ( $session['currency'] ?? '' ) ) === strtolower( (string) Settings::get( 'currency_code' ) );
+	}
+
+	/**
+	 * Creates a payment page.
+	 *
+	 * @param Auction $auction Auction awaiting payment.
+	 * @return string|\WP_Error
+	 */
+	private function new_session( Auction $auction ) {
 		$user    = get_userdata( (int) $auction->meta( 'winner_user_id' ) );
 		$amount  = (int) $auction->meta( 'payment_amount' );
-		$back    = (string) get_permalink( $auction->host_id() );
-		$back    = '' !== $back ? $back : home_url( '/' );
+		$back    = $this->back_url( $auction );
 		$success = add_query_arg( 'bidfx_stripe_return', $auction->id(), $back ) . '&session_id={CHECKOUT_SESSION_ID}';
 
 		$body = array(
 			'mode'                                          => 'payment',
 			'client_reference_id'                           => (string) $auction->id(),
 			'metadata[bidfx_auction_id]'                    => (string) $auction->id(),
+			'metadata[bidfx_site]'                          => home_url( '/' ),
 			'payment_intent_data[metadata][bidfx_auction_id]' => (string) $auction->id(),
 			'line_items[0][quantity]'                       => 1,
 			'line_items[0][price_data][currency]'           => strtolower( (string) Settings::get( 'currency_code' ) ),
@@ -147,6 +240,19 @@ final class StripeGateway implements GatewayInterface {
 		if ( '' !== $session ) {
 			// Close the open payment page, if any (errors are irrelevant: it may be already expired).
 			$this->api( 'POST', 'checkout/sessions/' . rawurlencode( $session ) . '/expire' );
+		}
+	}
+
+	/**
+	 * Closes the open payment page when the payment came by another way (marked by hand).
+	 *
+	 * @param int    $auction_id Auction ID.
+	 * @param string $reference  Payment reference.
+	 */
+	public function close_if_paid_elsewhere( $auction_id, $reference = '' ): void {
+		$auction = Auction::get( (int) $auction_id );
+		if ( $auction && ! str_starts_with( (string) $reference, 'stripe:' ) ) {
+			$this->on_expire( $auction );
 		}
 	}
 
@@ -223,7 +329,11 @@ final class StripeGateway implements GatewayInterface {
 		$type  = is_array( $event ) ? (string) ( $event['type'] ?? '' ) : '';
 
 		if ( in_array( $type, array( 'checkout.session.completed', 'checkout.session.async_payment_succeeded' ), true ) ) {
-			$this->confirm_session( (array) ( $event['data']['object'] ?? array() ) );
+			$result = $this->confirm_session( (array) ( $event['data']['object'] ?? array() ) );
+			if ( PaymentService::BUSY === $result ) {
+				// Not saved: with an error, Stripe sends the notification again later.
+				return new \WP_Error( 'bidfx_busy', 'Busy, try again.', array( 'status' => 503 ) );
+			}
 		}
 
 		return rest_ensure_response( array( 'received' => true ) );
@@ -266,23 +376,37 @@ final class StripeGateway implements GatewayInterface {
 	}
 
 	/**
-	 * Marks the auction as paid if the session is paid and matches the expected amount.
+	 * Marks the auction as paid if the session is paid and is the one the auction
+	 * is waiting for. Any other paid session of this site is noted as unexpected.
 	 *
 	 * @param array<string,mixed> $session Checkout Session object.
+	 * @return string Result of PaymentService::settle(), or '' when there is nothing to do.
 	 */
-	public function confirm_session( array $session ): bool {
+	public function confirm_session( array $session ): string {
 		$auction_id = (int) ( $session['metadata']['bidfx_auction_id'] ?? ( $session['client_reference_id'] ?? 0 ) );
 		$auction    = Auction::get( $auction_id );
-		if ( ! $auction || 'paid' !== ( $session['payment_status'] ?? '' ) ) {
-			return false;
+		$session_id = sanitize_text_field( (string) ( $session['id'] ?? '' ) );
+		if ( ! $auction || '' === $session_id || 'paid' !== ( $session['payment_status'] ?? '' ) ) {
+			return '';
 		}
 
-		$expected_currency = strtolower( (string) Settings::get( 'currency_code' ) );
-		if ( (int) ( $session['amount_total'] ?? -1 ) !== (int) $auction->meta( 'payment_amount' ) || strtolower( (string) ( $session['currency'] ?? '' ) ) !== $expected_currency ) {
-			return false;
-		}
+		$reference = 'stripe:' . $session_id;
+		$result    = PaymentService::settle(
+			$auction_id,
+			$reference,
+			fn( Auction $now ) => (string) $now->meta( 'stripe_session' ) === $session_id && $this->is_expected( $session, $now )
+		);
 
-		return PaymentService::mark_paid( $auction_id, 'stripe:' . sanitize_text_field( (string) ( $session['id'] ?? '' ) ) );
+		if ( PaymentService::UNEXPECTED === $result ) {
+			// The same Stripe account can be used by other plugins or other sites: their payments are not ours.
+			$site = $session['metadata']['bidfx_site'] ?? null;
+			if ( ! isset( $session['metadata']['bidfx_auction_id'] ) || ( null !== $site && home_url( '/' ) !== $site ) ) {
+				return '';
+			}
+			$noted = PaymentService::note_unexpected( $auction_id, $reference, (int) ( $session['amount_total'] ?? 0 ), sanitize_text_field( (string) ( $session['currency'] ?? '' ) ) );
+			return PaymentService::BUSY === $noted ? $noted : $result;
+		}
+		return $result;
 	}
 
 	/**

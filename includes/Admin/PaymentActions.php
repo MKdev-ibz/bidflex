@@ -94,6 +94,15 @@ final class PaymentActions {
 			echo '</ul>';
 		}
 
+		$unexpected = array_filter( (array) $auction->meta( 'unexpected_payments' ), 'is_array' );
+		if ( $unexpected ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Payments received that did not match. Check them in your payment provider and refund them if needed:', 'bidflex' ) . '</p><ul class="bidfx-status-list">';
+			foreach ( $unexpected as $payment ) {
+				printf( '<li><strong>%1$s</strong> · %2$s<br><code style="word-break:break-all">%3$s</code></li>', esc_html( PaymentService::unexpected_amount( $payment ) ), esc_html( Dates::format( (int) ( $payment['time'] ?? 0 ) ) ), esc_html( (string) ( $payment['ref'] ?? '' ) ) );
+			}
+			echo '</ul></div>';
+		}
+
 		if ( StateMachine::PAYMENT_EXPIRED === $auction->state() && 'winner_deleted' === $auction->meta( 'expired_reason' ) ) {
 			echo '<p class="description">' . esc_html__( 'The winner deleted their account before paying.', 'bidflex' ) . '</p>';
 		}

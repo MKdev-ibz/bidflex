@@ -4,7 +4,7 @@ Tags: auction, reverse auction, dutch auction, bidding, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,10 +116,19 @@ This plugin can connect to **Stripe** to take the payment of the winner of an au
 
 == Changelog ==
 
+= 0.1.1 =
+* Stripe: each payment counts only once, even if Stripe reports it twice (this could mark the rest of a deposit as paid).
+* Stripe: opening the payment link again reuses the same payment page, so the winner cannot pay twice.
+* Stripe: if a payment cannot be saved at that moment, Stripe is asked to report it again.
+* New: payments that do not match the auction are listed in its screen and sent to the administration by email.
+
 = 0.1.0 =
 * First version: forward, reverse, open-offers and Dutch auctions; payment with WooCommerce, Stripe or manual; emails; “My auctions”; personal data exporter and eraser.
 
 == Upgrade Notice ==
+
+= 0.1.1 =
+Important fixes for payments with Stripe. Please update if you use it.
 
 = 0.1.0 =
 First version.
