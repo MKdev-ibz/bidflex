@@ -56,14 +56,18 @@
 			return 0;
 		}
 		parts = v.split( '.' );
+		if ( 0 === parseInt( ( cfg.currency || {} ).decimals, 10 ) && parseInt( parts[ 1 ] || '0', 10 ) > 0 ) {
+			return 0;
+		}
 		return parseInt( parts[ 0 ], 10 ) * 100 + parseInt( ( ( parts[ 1 ] || '' ) + '00' ).slice( 0, 2 ), 10 );
 	}
 
 	// Cents to the shop's currency format (mirrors Money::format()).
 	function formatAmount( cents ) {
 		var c = cfg.currency || {};
-		var whole = String( Math.floor( cents / 100 ) ).replace( /\B(?=(\d{3})+(?!\d))/g, c.thousand || '' );
-		var number = whole + ( c.decimal || '.' ) + ( '0' + ( cents % 100 ) ).slice( -2 );
+		var none = 0 === parseInt( c.decimals, 10 );
+		var whole = String( none ? Math.round( cents / 100 ) : Math.floor( cents / 100 ) ).replace( /\B(?=(\d{3})+(?!\d))/g, c.thousand || '' );
+		var number = none ? whole : whole + ( c.decimal || '.' ) + ( '0' + ( cents % 100 ) ).slice( -2 );
 		switch ( c.position ) {
 			case 'left':
 				return c.symbol + number;

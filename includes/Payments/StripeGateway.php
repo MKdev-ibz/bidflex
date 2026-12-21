@@ -10,6 +10,7 @@ namespace Bidflex\Payments;
 use Bidflex\Auction\Auction;
 use Bidflex\Auction\StateMachine;
 use Bidflex\Lock;
+use Bidflex\Money;
 use Bidflex\Rest\Routes;
 use Bidflex\Settings;
 
@@ -179,7 +180,7 @@ final class StripeGateway implements GatewayInterface {
 	 * @param Auction             $auction Auction.
 	 */
 	private function is_expected( array $session, Auction $auction ): bool {
-		return (int) ( $session['amount_total'] ?? -1 ) === (int) $auction->meta( 'payment_amount' )
+		return (int) ( $session['amount_total'] ?? -1 ) === Money::to_stripe( (int) $auction->meta( 'payment_amount' ), (string) Settings::get( 'currency_code' ) )
 			&& strtolower( (string) ( $session['currency'] ?? '' ) ) === strtolower( (string) Settings::get( 'currency_code' ) );
 	}
 
@@ -203,7 +204,7 @@ final class StripeGateway implements GatewayInterface {
 			'payment_intent_data[metadata][bidfx_auction_id]' => (string) $auction->id(),
 			'line_items[0][quantity]'                       => 1,
 			'line_items[0][price_data][currency]'           => strtolower( (string) Settings::get( 'currency_code' ) ),
-			'line_items[0][price_data][unit_amount]'        => $amount,
+			'line_items[0][price_data][unit_amount]'        => Money::to_stripe( $amount, (string) Settings::get( 'currency_code' ) ),
 			'line_items[0][price_data][product_data][name]' => PaymentService::item_name( $auction, $amount ),
 			'success_url'                                   => $success,
 			'cancel_url'                                    => $back,
@@ -262,9 +263,10 @@ final class StripeGateway implements GatewayInterface {
 	 * @param string              $method HTTP method.
 	 * @param string              $path   Path after /v1/.
 	 * @param array<string,mixed> $body   Form parameters.
+	 * @param string              $once   Idempotency key: Stripe does a repeated request only once.
 	 * @return array<string,mixed>|\WP_Error
 	 */
-	public function api( string $method, string $path, array $body = array() ) {
+	public function api( string $method, string $path, array $body = array(), string $once = '' ) {
 		$secret = $this->secret();
 		if ( '' === $secret ) {
 			return new \WP_Error( 'bidfx_stripe_keys', __( 'Stripe is not configured.', 'bidflex' ) );
@@ -277,6 +279,9 @@ final class StripeGateway implements GatewayInterface {
 		);
 		if ( array() !== $body ) {
 			$args['body'] = $body;
+		}
+		if ( '' !== $once ) {
+			$args['headers']['Idempotency-Key'] = $once;
 		}
 
 		$response = wp_remote_request( self::API . $path, $args );
@@ -336,7 +341,101 @@ final class StripeGateway implements GatewayInterface {
 			}
 		}
 
+		if ( 'charge.refunded' === $type && PaymentService::BUSY === $this->note_refund( (array) ( $event['data']['object'] ?? array() ) ) ) {
+			return new \WP_Error( 'bidfx_busy', 'Busy, try again.', array( 'status' => 503 ) );
+		}
+
 		return rest_ensure_response( array( 'received' => true ) );
+	}
+
+	/**
+	 * Payment intent of a session (where Stripe keeps the charge).
+	 *
+	 * @param string $reference Payment reference ("stripe:cs_…").
+	 * @return string|\WP_Error
+	 */
+	private function intent_of( string $reference ) {
+		$session = $this->api( 'GET', 'checkout/sessions/' . rawurlencode( substr( $reference, strlen( 'stripe:' ) ) ) );
+		if ( is_wp_error( $session ) ) {
+			return $session;
+		}
+		$intent = $session['payment_intent'] ?? '';
+		$intent = (string) ( is_array( $intent ) ? ( $intent['id'] ?? '' ) : $intent );
+		return '' !== $intent ? $intent : new \WP_Error( 'bidfx_stripe', __( 'Stripe did not find this payment.', 'bidflex' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * Refunds in Stripe what is left of a payment.
+	 *
+	 * @param Auction $auction   Auction.
+	 * @param string  $reference Payment reference ("stripe:cs_…").
+	 * @param int     $amount    Amount to refund, in cents.
+	 * @param int     $before    Amount refunded before, in cents.
+	 * @param string  $currency  Currency of the payment.
+	 * @return true|\WP_Error
+	 */
+	public function refund( Auction $auction, string $reference, int $amount, int $before, string $currency ) {
+		$intent = $this->intent_of( $reference );
+		if ( is_wp_error( $intent ) ) {
+			return $intent;
+		}
+		$refund = $this->api(
+			'POST',
+			'refunds',
+			array(
+				'payment_intent'             => $intent,
+				'amount'                     => Money::to_stripe( $amount, $currency ),
+				'metadata[bidfx_auction_id]' => (string) $auction->id(),
+			),
+			'bidfx-refund-' . md5( home_url( '/' ) . '|' . $reference . '|' . $before . '|' . $amount )
+		);
+		if ( is_wp_error( $refund ) ) {
+			return $refund;
+		}
+		if ( in_array( $refund['status'] ?? '', array( 'failed', 'canceled' ), true ) ) {
+			return new \WP_Error( 'bidfx_stripe', __( 'Stripe could not refund this payment. Check it in the Stripe dashboard.', 'bidflex' ) );
+		}
+		if ( PaymentService::BUSY === Refunds::set_refunded( $auction->id(), $reference, $before + $amount ) ) {
+			return new \WP_Error( 'bidfx_busy', __( 'Stripe has made the refund, but it could not be noted here because the auction was busy. Click the button again: the money will not be refunded twice.', 'bidflex' ) );
+		}
+		return true;
+	}
+
+	/**
+	 * Webhook: a refund made here or in the Stripe dashboard.
+	 *
+	 * @param array<string,mixed> $charge Charge object. Its metadata is a copy of the payment intent's.
+	 * @return string Result of Refunds::set_refunded(), or '' when it is not one of our payments.
+	 */
+	private function note_refund( array $charge ): string {
+		$auction = Auction::get( (int) ( $charge['metadata']['bidfx_auction_id'] ?? 0 ) );
+		$intent  = $charge['payment_intent'] ?? '';
+		$intent  = (string) ( is_array( $intent ) ? ( $intent['id'] ?? '' ) : $intent );
+		if ( ! $auction || '' === $intent ) {
+			return '';
+		}
+
+		$references = array_merge(
+			array_column( Refunds::payments( $auction ), 'id' ),
+			array_column( array_filter( (array) $auction->meta( 'unexpected_payments' ), 'is_array' ), 'ref' )
+		);
+		foreach ( $references as $reference ) {
+			if ( ! str_starts_with( $reference, 'stripe:' ) ) {
+				continue;
+			}
+			$found = $this->intent_of( $reference );
+			if ( is_wp_error( $found ) ) {
+				$data = $found->get_error_data();
+				if ( 404 === ( is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0 ) ) {
+					continue; // From other keys or mode.
+				}
+				return PaymentService::BUSY; // Stripe will send the notification again.
+			}
+			if ( $found === $intent ) {
+				return Refunds::set_refunded( $auction->id(), $reference, Money::from_stripe( (int) ( $charge['amount_refunded'] ?? 0 ), (string) ( $charge['currency'] ?? '' ) ) );
+			}
+		}
+		return '';
 	}
 
 	/**
@@ -403,7 +502,8 @@ final class StripeGateway implements GatewayInterface {
 			if ( ! isset( $session['metadata']['bidfx_auction_id'] ) || ( null !== $site && home_url( '/' ) !== $site ) ) {
 				return '';
 			}
-			$noted = PaymentService::note_unexpected( $auction_id, $reference, (int) ( $session['amount_total'] ?? 0 ), sanitize_text_field( (string) ( $session['currency'] ?? '' ) ) );
+			$currency = sanitize_text_field( (string) ( $session['currency'] ?? '' ) );
+			$noted    = PaymentService::note_unexpected( $auction_id, $reference, Money::from_stripe( (int) ( $session['amount_total'] ?? 0 ), $currency ), $currency );
 			return PaymentService::BUSY === $noted ? $noted : $result;
 		}
 		return $result;

@@ -126,7 +126,8 @@ final class DutchType implements TypeInterface {
 		if ( $n >= $drops ) {
 			return $floor_price;
 		}
-		$drop = intdiv( $start_price - $floor_price, $drops );
+		$unit = \Bidflex\Money::unit();
+		$drop = intdiv( $start_price - $floor_price, $drops * $unit ) * $unit;
 		return max( $floor_price, $start_price - $drop * max( 0, $n ) );
 	}
 

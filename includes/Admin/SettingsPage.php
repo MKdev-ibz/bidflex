@@ -118,6 +118,22 @@ final class SettingsPage {
 		// Participation.
 		add_settings_section( 'bidfx_participation', '', '__return_false', 'bidfx-participation' );
 		add_settings_field( 'bid_permission', __( 'Who can bid', 'bidflex' ), array( $this, 'field_bid_permission' ), 'bidfx-participation', 'bidfx_participation' );
+		add_settings_field(
+			'bids_per_minute',
+			__( 'Bids per minute', 'bidflex' ),
+			array( $this, 'field_text' ),
+			'bidfx-participation',
+			'bidfx_participation',
+			array(
+				'key'    => 'bids_per_minute',
+				'type'   => 'number',
+				'value'  => $s['bids_per_minute'],
+				'min'    => 0,
+				'max'    => 120,
+				'suffix' => __( 'per person', 'bidflex' ),
+				'help'   => __( 'Rejected attempts also count, so an automated script cannot flood an auction. 0 = no limit.', 'bidflex' ),
+			)
+		);
 		add_settings_field( 'account_tab', __( '“My auctions”', 'bidflex' ), array( $this, 'field_account_tab' ), 'bidfx-participation', 'bidfx_participation' );
 		add_settings_field(
 			'poll_interval',
@@ -259,6 +275,8 @@ final class SettingsPage {
 				$out['bid_permission'] = in_array( $permission, array( 'any', 'capability' ), true ) ? $permission : 'any';
 				$out['poll_interval']  = min( 120, max( 5, absint( $input['poll_interval'] ?? 30 ) ) );
 				$out['account_tab']    = ! empty( $input['account_tab'] );
+
+				$out['bids_per_minute'] = min( 120, absint( $input['bids_per_minute'] ?? 10 ) );
 				break;
 
 			case 'emails':
@@ -577,7 +595,7 @@ final class SettingsPage {
 		}
 		?>
 		<p class="description">
-			<?php esc_html_e( 'In the Stripe dashboard, create a webhook endpoint with this URL and the events checkout.session.completed and checkout.session.async_payment_succeeded:', 'bidflex' ); ?>
+			<?php esc_html_e( 'In the Stripe dashboard, create a webhook endpoint with this URL and the events checkout.session.completed, checkout.session.async_payment_succeeded and charge.refunded:', 'bidflex' ); ?>
 			<br><code><?php echo esc_html( StripeGateway::webhook_url() ); ?></code>
 		</p>
 		<p class="description"><?php esc_html_e( 'Without the webhook, payments are still confirmed when the winner returns to your site after paying, but the webhook is more reliable.', 'bidflex' ); ?></p>

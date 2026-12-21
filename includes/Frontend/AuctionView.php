@@ -90,6 +90,7 @@ final class AuctionView {
 				'logged_in' => $user_id > 0,
 				'can_bid'   => Permissions::can_bid( $auction, $user_id ),
 				'is_winner' => $user_id > 0 && $winner === $user_id,
+				'is_owner'  => Permissions::is_owner( $auction, $user_id ),
 			),
 		);
 
@@ -253,26 +254,18 @@ final class AuctionView {
 	 * @return array{rows:array<int,array<string,mixed>>,has_mine:bool}
 	 */
 	public static function history( int $auction_id, int $user_id, string $type = 'forward' ): array {
-		$bids = array_reverse( BidRepository::for_auction( $auction_id ) ); // Oldest first.
+		/**
+		 * Filters how many bids the public history shows (newest first).
+		 *
+		 * @param int $limit Rows.
+		 */
+		$limit = max( 1, (int) apply_filters( 'bidfx_history_limit', 20 ) );
+		$saved = self::history_rows( $auction_id, $limit );
+		$rows  = array();
 
-		$numbers  = array();
-		$rows     = array();
-		$has_mine = false;
-
-		foreach ( $bids as $bid ) {
-			$uid = (int) $bid->user_id;
-			// Bids of erased users (user_id 0) are numbered one by one.
-			$key = $uid > 0 ? 'u' . $uid : 'b' . $bid->id;
-			if ( ! isset( $numbers[ $key ] ) ) {
-				$numbers[ $key ] = count( $numbers ) + 1;
-			}
-			if ( ! in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
-				continue;
-			}
-
-			$mine     = $user_id > 0 && $uid === $user_id;
-			$has_mine = $has_mine || $mine;
-			$rows[]   = array(
+		foreach ( $saved['rows'] as $row ) {
+			$mine   = $user_id > 0 && $row['user'] === $user_id;
+			$rows[] = array(
 				'bidder' => $mine
 					? __( 'You', 'bidflex' )
 					: sprintf(
@@ -281,25 +274,66 @@ final class AuctionView {
 							? __( 'Provider %d', 'bidflex' )
 							/* translators: %d: bidder number. */
 							: __( 'Bidder %d', 'bidflex' ),
-						$numbers[ $key ]
+						$row['number']
 					),
 				'is_you' => $mine,
-				'amount' => Money::format( (int) $bid->amount ),
-				'time'   => Dates::format( (int) strtotime( $bid->created_at . ' UTC' ) ),
+				'amount' => Money::format( $row['amount'] ),
+				'time'   => Dates::format( $row['time'] ),
 			);
 		}
 
-		/**
-		 * Filters how many bids the public history shows (newest first).
-		 *
-		 * @param int $limit Rows.
-		 */
-		$limit = max( 1, (int) apply_filters( 'bidfx_history_limit', 20 ) );
-
 		return array(
-			'rows'     => array_slice( array_reverse( $rows ), 0, $limit ),
-			'has_mine' => $has_mine,
+			'rows'     => $rows,
+			'has_mine' => $user_id > 0 && in_array( $user_id, $saved['users'], true ),
 		);
+	}
+
+	/**
+	 * What the history needs, the same for every visitor. Open pages ask for it
+	 * all the time, so it is kept until something changes in the bids.
+	 *
+	 * @param int $auction_id Auction ID.
+	 * @param int $limit      Rows.
+	 * @return array{version:string,rows:array<int,array{user:int,number:int,amount:int,time:int}>,users:int[]}
+	 */
+	private static function history_rows( int $auction_id, int $limit ): array {
+		$key     = 'bidfx_history_' . $auction_id;
+		$version = $limit . ':' . BidRepository::version( $auction_id );
+		$saved   = get_transient( $key );
+		if ( is_array( $saved ) && ( $saved['version'] ?? '' ) === $version ) {
+			return $saved;
+		}
+
+		$numbers = array();
+		$rows    = array();
+		$users   = array();
+		foreach ( array_reverse( BidRepository::for_auction( $auction_id, 5000 ) ) as $bid ) { // Oldest first.
+			$uid = (int) $bid->user_id;
+			// Bids of erased users (user_id 0) are numbered one by one.
+			$person = $uid > 0 ? 'u' . $uid : 'b' . $bid->id;
+			if ( ! isset( $numbers[ $person ] ) ) {
+				$numbers[ $person ] = count( $numbers ) + 1;
+			}
+			if ( ! in_array( $bid->status, BidRepository::LIVE_STATUSES, true ) ) {
+				continue;
+			}
+
+			$users[ $uid ] = $uid;
+			$rows[]        = array(
+				'user'   => $uid,
+				'number' => $numbers[ $person ],
+				'amount' => (int) $bid->amount,
+				'time'   => (int) strtotime( $bid->created_at . ' UTC' ),
+			);
+		}
+
+		$saved = array(
+			'version' => $version,
+			'rows'    => array_slice( array_reverse( $rows ), 0, $limit ),
+			'users'   => array_values( $users ),
+		);
+		set_transient( $key, $saved, HOUR_IN_SECONDS );
+		return $saved;
 	}
 
 	/**
@@ -377,6 +411,9 @@ final class AuctionView {
 		if ( $is_winner ) {
 			if ( StateMachine::PAID === $state ) {
 				return __( 'Payment received. Thank you!', 'bidflex' );
+			}
+			if ( StateMachine::REFUNDED === $state ) {
+				return __( 'Your payment has been refunded.', 'bidflex' );
 			}
 			if ( StateMachine::AWAITING_PAYMENT === $state ) {
 				if ( '' !== PaymentService::pay_url( $auction ) ) {

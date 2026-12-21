@@ -4,7 +4,7 @@ Tags: auction, reverse auction, dutch auction, bidding, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.1
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,14 @@ This plugin can connect to **Stripe** to take the payment of the winner of an au
 
 == Changelog ==
 
+= 0.2.0 =
+* New: refunds. Refund a Stripe payment from the auction screen, or refund the WooCommerce order: the auction is marked as refunded and the winner receives an email. Manual payments can be marked as refunded.
+* New: limit of bids per minute and person (Settings > Participation).
+* Whoever publishes an auction, or the post it belongs to, can no longer bid in it.
+* Fixed: currencies without decimals, such as the Japanese yen, were charged a hundred times too much with Stripe.
+* The bid history is only read again when there is a new bid, so auctions with many visitors load the server less.
+* If you use Stripe, add the event charge.refunded to your webhook, so that refunds made in the Stripe dashboard are also noted.
+
 = 0.1.1 =
 * Stripe: each payment counts only once, even if Stripe reports it twice (this could mark the rest of a deposit as paid).
 * Stripe: opening the payment link again reuses the same payment page, so the winner cannot pay twice.
@@ -126,6 +134,9 @@ This plugin can connect to **Stripe** to take the payment of the winner of an au
 * First version: forward, reverse, open-offers and Dutch auctions; payment with WooCommerce, Stripe or manual; emails; “My auctions”; personal data exporter and eraser.
 
 == Upgrade Notice ==
+
+= 0.2.0 =
+Fixes the amounts charged by Stripe in currencies without decimals and adds refunds. With Stripe, add the event charge.refunded to your webhook.
 
 = 0.1.1 =
 Important fixes for payments with Stripe. Please update if you use it.

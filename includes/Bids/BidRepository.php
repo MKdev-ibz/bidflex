@@ -100,6 +100,18 @@ final class BidRepository {
 	}
 
 	/**
+	 * Changes whenever the public history of an auction does (new, voided or anonymised bids).
+	 *
+	 * @param int $auction_id Auction ID.
+	 */
+	public static function version( int $auction_id ): string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, must be fresh.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*), MAX(id), SUM(user_id), SUM(amount), SUM(IF(status = 'void', id, 0)) FROM %i WHERE auction_id = %d", self::table(), $auction_id ), ARRAY_N );
+		return implode( '-', array_map( 'strval', (array) $row ) );
+	}
+
+	/**
 	 * Auctions a user has taken part in (with at least one bid that was not voided),
 	 * most recent activity first.
 	 *

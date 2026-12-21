@@ -11,6 +11,7 @@ use Bidflex\Auction\Auction;
 use Bidflex\Bids\BidRepository;
 use Bidflex\Bids\BidService;
 use Bidflex\Bids\Permissions;
+use Bidflex\Bids\RateLimiter;
 use Bidflex\Frontend\AuctionView;
 use Bidflex\Money;
 use Bidflex\Scheduler;
@@ -173,7 +174,11 @@ final class Routes {
 		}
 
 		$user_id = get_current_user_id();
-		$result  = BidService::accept_dutch( $auction, $user_id, (int) $request['seen_price'] );
+		$allowed = RateLimiter::check( $user_id );
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
+		$result = BidService::accept_dutch( $auction, $user_id, (int) $request['seen_price'] );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -217,6 +222,10 @@ final class Routes {
 		}
 
 		$user_id = get_current_user_id();
+		$allowed = RateLimiter::check( $user_id );
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		$type    = $auction->type();
 		$result  = Permissions::is_offer_type( $type )
 			? BidService::place_offer( $auction, $user_id, $amount, (string) $request['note'] )

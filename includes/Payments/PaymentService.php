@@ -168,7 +168,7 @@ final class PaymentService {
 		 * @param int     $amount  Amount in cents.
 		 * @param Auction $auction Auction.
 		 */
-		$amount  = (int) apply_filters( 'bidfx_payment_amount', (int) round( $final * $percent / 100 ), $auction );
+		$amount  = Money::round( (int) apply_filters( 'bidfx_payment_amount', (int) round( $final * $percent / 100 ), $auction ) );
 		$gateway = self::select();
 		$hours   = max( 1, (int) Settings::get( 'payment_hours' ) );
 
@@ -328,6 +328,7 @@ final class PaymentService {
 			if ( ! StateMachine::transition( $auction_id, $state, StateMachine::PAID ) ) {
 				return self::BUSY;
 			}
+			Refunds::note_payment( $auction, $reference );
 			update_post_meta( $auction_id, '_bidfx_paid_at', time() );
 			if ( '' !== $reference ) {
 				update_post_meta( $auction_id, '_bidfx_paid_ref', $reference );
@@ -403,7 +404,7 @@ final class PaymentService {
 		$amount   = (int) ( $payment['amount'] ?? 0 );
 		return strtoupper( (string) Settings::get( 'currency_code' ) ) === $currency
 			? Money::format( $amount )
-			: number_format_i18n( $amount / 100, 2 ) . ' ' . $currency;
+			: number_format_i18n( $amount / 100, Money::decimals( $currency ) ) . ' ' . $currency;
 	}
 
 	/**

@@ -96,7 +96,9 @@ $bidfx_offers  = in_array( $bidfx_type, array( 'reverse', 'offers' ), true );
 		<?php elseif ( ! $bidfx_user['can_bid'] ) : ?>
 			<p class="bidfx-auction__notice">
 				<?php
-				if ( $bidfx_offers ) {
+				if ( ! empty( $bidfx_user['is_owner'] ) ) {
+					esc_html_e( 'You published this auction, so you cannot take part in it.', 'bidflex' );
+				} elseif ( $bidfx_offers ) {
 					esc_html_e( 'Only registered providers can send offers.', 'bidflex' );
 				} else {
 					esc_html_e( 'Your account cannot take part in this auction.', 'bidflex' );

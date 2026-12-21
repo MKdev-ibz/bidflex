@@ -15,6 +15,82 @@ defined( 'ABSPATH' ) || exit;
 final class Money {
 
 	/**
+	 * Currencies without decimals.
+	 */
+	const NO_DECIMALS = array( 'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' );
+
+	/**
+	 * Currencies of three decimals (Bidflex uses two; Stripe needs the third).
+	 */
+	const THREE_DECIMALS = array( 'BHD', 'JOD', 'KWD', 'OMR', 'TND' );
+
+	/**
+	 * Currency of the auctions (ISO code).
+	 */
+	public static function currency(): string {
+		return strtoupper( function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : (string) Settings::get( 'currency_code' ) );
+	}
+
+	/**
+	 * Decimals of a currency: 0 or 2.
+	 *
+	 * @param string $currency ISO code ('' = the one of the auctions).
+	 */
+	public static function decimals( string $currency = '' ): int {
+		return in_array( '' === $currency ? self::currency() : strtoupper( $currency ), self::NO_DECIMALS, true ) ? 0 : 2;
+	}
+
+	/**
+	 * Smallest amount of the currency, in cents: 1, or 100 without decimals.
+	 */
+	public static function unit(): int {
+		return 0 === self::decimals() ? 100 : 1;
+	}
+
+	/**
+	 * Rounds an amount to what can really be paid in the currency.
+	 *
+	 * @param int $cents Amount.
+	 */
+	public static function round( int $cents ): int {
+		return (int) round( $cents / self::unit() ) * self::unit();
+	}
+
+	/**
+	 * How many of our cents one unit of a Stripe amount is worth.
+	 *
+	 * @param string $currency ISO code.
+	 */
+	private static function stripe_factor( string $currency ): float {
+		$currency = strtoupper( $currency );
+		if ( in_array( $currency, self::THREE_DECIMALS, true ) ) {
+			return 0.1;
+		}
+		// Stripe still takes these two in cents, although they have no decimals.
+		return 0 === self::decimals( $currency ) && ! in_array( $currency, array( 'ISK', 'UGX' ), true ) ? 100 : 1;
+	}
+
+	/**
+	 * Cents to the amount Stripe expects, which depends on the currency.
+	 *
+	 * @param int    $cents    Amount.
+	 * @param string $currency ISO code.
+	 */
+	public static function to_stripe( int $cents, string $currency ): int {
+		return (int) round( $cents / self::stripe_factor( $currency ) );
+	}
+
+	/**
+	 * Amount from Stripe to cents.
+	 *
+	 * @param int    $amount   Amount as Stripe gives it.
+	 * @param string $currency ISO code.
+	 */
+	public static function from_stripe( int $amount, string $currency ): int {
+		return (int) round( $amount * self::stripe_factor( $currency ) );
+	}
+
+	/**
 	 * Parses a decimal string ("1234.5", "1234,50") into cents.
 	 *
 	 * @param string $value Raw value.
@@ -26,8 +102,11 @@ final class Money {
 			return null;
 		}
 		$parts    = explode( '.', $value );
-		$decimals = str_pad( $parts[1] ?? '', 2, '0' );
-		return ( (int) $parts[0] ) * 100 + (int) $decimals;
+		$decimals = (int) str_pad( $parts[1] ?? '', 2, '0' );
+		if ( $decimals > 0 && 0 === self::decimals() ) {
+			return null; // "100.50" does not exist in this currency.
+		}
+		return ( (int) $parts[0] ) * 100 + $decimals;
 	}
 
 	/**
@@ -69,7 +148,7 @@ final class Money {
 	/**
 	 * Currency format for the browser (mirrors format()).
 	 *
-	 * @return array{symbol:string,position:string,thousand:string,decimal:string}
+	 * @return array{symbol:string,position:string,thousand:string,decimal:string,decimals:int}
 	 */
 	public static function js_config(): array {
 		if ( function_exists( 'get_woocommerce_currency_symbol' ) ) {
@@ -78,6 +157,7 @@ final class Money {
 				'position' => (string) get_option( 'woocommerce_currency_pos', 'left' ),
 				'thousand' => wc_get_price_thousand_separator(),
 				'decimal'  => wc_get_price_decimal_separator(),
+				'decimals' => self::decimals(),
 			);
 		}
 		return array(
@@ -85,6 +165,7 @@ final class Money {
 			'position' => (string) Settings::get( 'currency_position' ),
 			'thousand' => (string) Settings::get( 'thousand_sep' ),
 			'decimal'  => (string) Settings::get( 'decimal_sep' ),
+			'decimals' => self::decimals(),
 		);
 	}
 
@@ -95,7 +176,7 @@ final class Money {
 	 */
 	public static function to_local_input( int $cents ): string {
 		$cfg = self::js_config();
-		return number_format( $cents / 100, 2, $cfg['decimal'], $cfg['thousand'] );
+		return number_format( $cents / 100, $cfg['decimals'], $cfg['decimal'], $cfg['thousand'] );
 	}
 
 	/**
@@ -104,7 +185,7 @@ final class Money {
 	 * @param int $cents Amount.
 	 */
 	public static function to_input( int $cents ): string {
-		return sprintf( '%d.%02d', intdiv( $cents, 100 ), $cents % 100 );
+		return 0 === self::decimals() ? (string) (int) round( $cents / 100 ) : sprintf( '%d.%02d', intdiv( $cents, 100 ), $cents % 100 );
 	}
 
 	/**
@@ -114,7 +195,7 @@ final class Money {
 	 */
 	public static function format( int $cents ): string {
 		$cfg    = self::js_config();
-		$number = number_format( $cents / 100, 2, $cfg['decimal'], $cfg['thousand'] );
+		$number = number_format( $cents / 100, $cfg['decimals'], $cfg['decimal'], $cfg['thousand'] );
 
 		switch ( $cfg['position'] ) {
 			case 'left':

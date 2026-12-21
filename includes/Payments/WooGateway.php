@@ -25,6 +25,7 @@ final class WooGateway implements GatewayInterface {
 	 */
 	public function register_hooks(): void {
 		add_action( 'woocommerce_order_status_changed', array( $this, 'status_changed' ), 10, 4 );
+		add_action( 'woocommerce_order_refunded', array( $this, 'refunded' ) );
 	}
 
 	/**
@@ -163,6 +164,19 @@ final class WooGateway implements GatewayInterface {
 		}
 		if ( in_array( $to, wc_get_is_paid_statuses(), true ) ) {
 			PaymentService::mark_paid( $auction_id, 'woocommerce:' . $order_id );
+		}
+	}
+
+	/**
+	 * Notes on the auction what WooCommerce has refunded of its order.
+	 *
+	 * @param int $order_id Order ID.
+	 */
+	public function refunded( $order_id ): void {
+		$order      = wc_get_order( $order_id );
+		$auction_id = $order instanceof \WC_Order ? (int) $order->get_meta( self::ORDER_META ) : 0;
+		if ( $auction_id ) {
+			Refunds::set_refunded( $auction_id, 'woocommerce:' . $order_id, (int) round( (float) $order->get_total_refunded() * 100 ) );
 		}
 	}
 

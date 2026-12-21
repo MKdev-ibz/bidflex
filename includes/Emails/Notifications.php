@@ -31,6 +31,7 @@ final class Notifications {
 		add_action( 'bidfx_payment_reminder_due', array( $this, 'payment_reminder' ) );
 		add_action( 'bidfx_payment_expired', array( $this, 'payment_expired' ), 10, 2 );
 		add_action( 'bidfx_payment_completed', array( $this, 'payment_completed' ) );
+		add_action( 'bidfx_payment_refunded', array( $this, 'payment_refunded' ), 10, 2 );
 		add_action( 'bidfx_unexpected_payment', array( $this, 'unexpected_payment' ), 10, 2 );
 		add_action( 'bidfx_auction_closed', array( $this, 'closed_without_payment' ), 20, 3 );
 		add_action( 'bidfx_bid_placed', array( $this, 'outbid' ), 10, 3 );
@@ -548,6 +549,33 @@ final class Notifications {
 				/* translators: 1: amount, 2: auctioned item. */
 				sprintf( __( 'The winner has paid %1$s for “%2$s”.', 'bidflex' ), $amount, $title ),
 			)
+		);
+	}
+
+	/**
+	 * Winner: money given back.
+	 *
+	 * @param int $auction_id Auction ID.
+	 * @param int $amount     Amount refunded now, in cents.
+	 */
+	public function payment_refunded( $auction_id, $amount ): void {
+		$auction = Auction::get( (int) $auction_id );
+		$winner  = $auction ? $this->winner( $auction ) : null;
+		if ( ! $auction || ! $winner ) {
+			return;
+		}
+		$title = $this->title( $auction );
+		Mailer::send_email(
+			'payment_refunded',
+			$winner->user_email,
+			/* translators: %s: auctioned item. */
+			sprintf( __( 'Payment refunded: %s', 'bidflex' ), $title ),
+			array(
+				/* translators: 1: amount, 2: auctioned item. */
+				sprintf( __( 'We have refunded %1$s of your payment for “%2$s”.', 'bidflex' ), Money::format( (int) $amount ), $title ),
+				__( 'Depending on your bank, it can take a few days to appear in your account.', 'bidflex' ),
+			),
+			auction: $auction
 		);
 	}
 

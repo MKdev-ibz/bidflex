@@ -33,6 +33,7 @@ final class Settings {
 			'decimal_sep'         => ',',
 			'terms_url'           => '',
 			'bid_permission'      => 'any',
+			'bids_per_minute'     => 10,
 			'poll_interval'       => 30,
 			'dutch_interval'      => 10,
 			'gateway'             => 'auto',

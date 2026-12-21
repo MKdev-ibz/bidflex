@@ -19,6 +19,7 @@ final class StateMachine {
 	const ACTIVE           = 'active';
 	const AWAITING_PAYMENT = 'awaiting_payment';
 	const PAID             = 'paid';
+	const REFUNDED         = 'refunded';
 	const PAYMENT_EXPIRED  = 'payment_expired';
 	const PENDING_CHOICE   = 'pending_choice';
 	const AWARDED          = 'awarded';
@@ -37,7 +38,8 @@ final class StateMachine {
 		self::AWAITING_PAYMENT => array( self::PAID, self::PAYMENT_EXPIRED, self::CANCELLED ),
 		self::PAYMENT_EXPIRED  => array( self::AWAITING_PAYMENT, self::PAID, self::UNSOLD, self::CANCELLED ),
 		self::PENDING_CHOICE   => array( self::AWARDED, self::UNSOLD, self::CANCELLED ),
-		self::PAID             => array(),
+		self::PAID             => array( self::REFUNDED ),
+		self::REFUNDED         => array(),
 		self::AWARDED          => array(),
 		self::UNSOLD           => array(),
 		self::CANCELLED        => array(),
@@ -55,6 +57,7 @@ final class StateMachine {
 			self::ACTIVE           => __( 'Active', 'bidflex' ),
 			self::AWAITING_PAYMENT => __( 'Awaiting payment', 'bidflex' ),
 			self::PAID             => __( 'Paid', 'bidflex' ),
+			self::REFUNDED         => __( 'Refunded', 'bidflex' ),
 			self::PAYMENT_EXPIRED  => __( 'Payment expired', 'bidflex' ),
 			self::PENDING_CHOICE   => __( 'Pending choice', 'bidflex' ),
 			self::AWARDED          => __( 'Awarded', 'bidflex' ),
@@ -74,12 +77,12 @@ final class StateMachine {
 	}
 
 	/**
-	 * Whether the state is final (nothing else can happen).
+	 * Whether the state is final (nothing else can happen, except a refund).
 	 *
 	 * @param string $state State.
 	 */
 	public static function is_final( string $state ): bool {
-		return array() === ( self::TRANSITIONS[ $state ] ?? array() );
+		return array() === array_diff( self::TRANSITIONS[ $state ] ?? array(), array( self::REFUNDED ) );
 	}
 
 	/**

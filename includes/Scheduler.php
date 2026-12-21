@@ -29,7 +29,7 @@ final class Scheduler {
 	/**
 	 * States in which an auction keeps a winner (kept when its post is deleted).
 	 */
-	const WITH_WINNER = array( StateMachine::AWAITING_PAYMENT, StateMachine::PAID, StateMachine::PAYMENT_EXPIRED, StateMachine::AWARDED );
+	const WITH_WINNER = array( StateMachine::AWAITING_PAYMENT, StateMachine::PAID, StateMachine::REFUNDED, StateMachine::PAYMENT_EXPIRED, StateMachine::AWARDED );
 
 	/**
 	 * Hooks.

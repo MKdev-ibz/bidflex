@@ -28,6 +28,7 @@ final class Catalog {
 				'payment_reminder' => __( 'Payment reminder', 'bidflex' ),
 				'payment_expired'  => __( 'Payment deadline expired', 'bidflex' ),
 				'payment_received' => __( 'Payment received', 'bidflex' ),
+				'payment_refunded' => __( 'Payment refunded', 'bidflex' ),
 				'outbid'           => __( 'You have been outbid (forward auction)', 'bidflex' ),
 				'lost'             => __( 'You did not win (forward auction)', 'bidflex' ),
 				'ending_soon'      => __( 'The auction ends soon (to everyone who has taken part)', 'bidflex' ),
