@@ -4,7 +4,7 @@ Tags: auction, reverse auction, dutch auction, bidding, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,7 @@ You set the time to pay and an optional reminder. If the winner does not pay in 
 
 * Clear status on every auction: leading, outbid, you won (with the payment link)…
 * “My auctions” page with a shortcode, a block or a tab in the WooCommerce “My account” page.
+* Follow an auction without bidding: it appears under “Following” in “My auctions”, and you get an email when it starts and shortly before it ends.
 * Emails for every important moment: outbid, auction ending soon, you won, payment reminder, offer chosen… Each one can be turned off.
 
 = Privacy =
@@ -116,6 +117,13 @@ This plugin can connect to **Stripe** to take the payment of the winner of an au
 
 == Changelog ==
 
+= 0.3.0 =
+* New: follow an auction. Logged-in visitors can follow an auction without bidding and find it under “Following” in “My auctions”.
+* New: email to followers when a scheduled auction starts. Scheduled auctions now open at their exact start time.
+* The “ends soon” email also reaches the people who follow the auction.
+* The watch list is included in the personal data exporter and eraser.
+* Uninstalling on a multisite network cleans every site, each according to its own settings.
+
 = 0.2.0 =
 * New: refunds. Refund a Stripe payment from the auction screen, or refund the WooCommerce order: the auction is marked as refunded and the winner receives an email. Manual payments can be marked as refunded.
 * New: limit of bids per minute and person (Settings > Participation).
@@ -134,6 +142,9 @@ This plugin can connect to **Stripe** to take the payment of the winner of an au
 * First version: forward, reverse, open-offers and Dutch auctions; payment with WooCommerce, Stripe or manual; emails; “My auctions”; personal data exporter and eraser.
 
 == Upgrade Notice ==
+
+= 0.3.0 =
+Adds a watch list and an email when a followed auction starts.
 
 = 0.2.0 =
 Fixes the amounts charged by Stripe in currencies without decimals and adds refunds. With Stripe, add the event charge.refunded to your webhook.

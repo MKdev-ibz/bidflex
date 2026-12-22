@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: Español\n"
 "Last-Translator: Desarrollo Web Digital\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-21 12:00+0100\n"
-"POT-Creation-Date: 2026-12-21T20:02:03+01:00\n"
-"Project-Id-Version: Bidflex 0.2.0\n"
+"PO-Revision-Date: 2026-12-22 12:00+0100\n"
+"POT-Creation-Date: 2026-12-22T17:19:03+01:00\n"
+"Project-Id-Version: Bidflex 0.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bidflex\n"
 "X-Domain: bidflex\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -76,14 +76,14 @@ msgstr "Tipo"
 #: includes/Admin/AuctionEditor.php:122
 #: includes/Admin/AuctionList.php:50
 #: includes/Admin/HostMetabox.php:66
-#: includes/Frontend/MyAuctions.php:154
+#: includes/Frontend/MyAuctions.php:173
 msgid "Starts"
 msgstr "Empieza"
 
 #: includes/Admin/AuctionEditor.php:126
 #: includes/Admin/AuctionList.php:51
 #: includes/Admin/HostMetabox.php:67
-#: includes/Frontend/MyAuctions.php:154
+#: includes/Frontend/MyAuctions.php:173
 msgid "Ends"
 msgstr "Termina"
 
@@ -300,6 +300,7 @@ msgstr "Borrador de la subasta guardado."
 #: includes/Admin/HostMetabox.php:63
 #: includes/Auction/PostType.php:35
 #: includes/Privacy.php:95
+#: includes/Privacy.php:140
 #: assets/js/blocks-editor.js:98
 msgid "Auction"
 msgstr "Subasta"
@@ -331,7 +332,7 @@ msgid "Add auction"
 msgstr "Añadir subasta"
 
 #: includes/Admin/OfferChoice.php:48
-#: templates/auction-card.php:201
+#: templates/auction-card.php:211
 msgid "Offers"
 msgstr "Ofertas"
 
@@ -340,7 +341,7 @@ msgid "Best offer of each provider"
 msgstr "Mejor oferta de cada proveedor"
 
 #: includes/Admin/OfferChoice.php:70
-#: templates/auction-card.php:202
+#: templates/auction-card.php:212
 msgid "No offers yet."
 msgstr "Todavía no hay ofertas."
 
@@ -357,7 +358,7 @@ msgid "The auction is still running. When it ends, the lowest offer wins automat
 msgstr "La subasta sigue en marcha. Cuando termine, ganará automáticamente la oferta más baja."
 
 #: includes/Admin/OfferChoice.php:87
-#: includes/Install.php:100
+#: includes/Install.php:101
 msgid "Provider"
 msgstr "Proveedor"
 
@@ -914,7 +915,7 @@ msgid "The highest bid when the time is over wins."
 msgstr "Cuando se acaba el tiempo, gana la puja más alta."
 
 #: includes/Auction/Types/ForwardType.php:48
-#: includes/Frontend/AuctionView.php:143
+#: includes/Frontend/AuctionView.php:145
 msgid "Starting price"
 msgstr "Precio de salida"
 
@@ -947,7 +948,7 @@ msgid "The reserve price cannot be lower than the starting price."
 msgstr "El precio de reserva no puede ser más bajo que el de salida."
 
 #: includes/Auction/Types/OffersType.php:33
-#: includes/Frontend/AuctionView.php:223
+#: includes/Frontend/AuctionView.php:225
 msgid "Open offers"
 msgstr "Ofertas libres"
 
@@ -957,8 +958,8 @@ msgstr "Los proveedores envían una o varias ofertas cerradas con sus condicione
 
 #: includes/Auction/Types/OffersType.php:49
 #: includes/Auction/Types/ReverseType.php:48
-#: includes/Frontend/AuctionView.php:183
-#: includes/Frontend/AuctionView.php:223
+#: includes/Frontend/AuctionView.php:185
+#: includes/Frontend/AuctionView.php:225
 msgid "Maximum budget"
 msgstr "Presupuesto máximo"
 
@@ -1009,7 +1010,7 @@ msgstr "Tu cuenta no puede participar en esta subasta."
 #: includes/Bids/BidService.php:47
 #: includes/Bids/BidService.php:171
 #: includes/Frontend/Assets.php:78
-#: includes/Rest/Routes.php:221
+#: includes/Rest/Routes.php:284
 msgid "Enter a valid amount."
 msgstr "Escribe un importe válido."
 
@@ -1128,7 +1129,7 @@ msgid "Payment deadline expired"
 msgstr "Plazo de pago vencido"
 
 #: includes/Emails/Catalog.php:30
-#: includes/Emails/Catalog.php:46
+#: includes/Emails/Catalog.php:47
 msgid "Payment received"
 msgstr "Pago recibido"
 
@@ -1145,359 +1146,380 @@ msgid "You did not win (forward auction)"
 msgstr "No has ganado (subasta clásica)"
 
 #: includes/Emails/Catalog.php:34
-msgid "The auction ends soon (to everyone who has taken part)"
-msgstr "La subasta termina pronto (a todas las personas que han participado)"
+msgid "The auction ends soon (to everyone who has taken part or follows it)"
+msgstr "La subasta termina pronto (a quien ha participado o la sigue)"
 
-#: includes/Emails/Catalog.php:36
+#: includes/Emails/Catalog.php:35
+msgid "An auction you follow has started"
+msgstr "Ha empezado una subasta que sigues"
+
+#: includes/Emails/Catalog.php:37
 msgid "Providers"
 msgstr "Proveedores"
 
-#: includes/Emails/Catalog.php:37
+#: includes/Emails/Catalog.php:38
 msgid "There is a lower offer (reverse auction)"
 msgstr "Hay una oferta más baja (subasta inversa)"
 
-#: includes/Emails/Catalog.php:38
+#: includes/Emails/Catalog.php:39
 msgid "Your offer has won / has been chosen"
 msgstr "Tu oferta ha ganado / ha sido elegida"
 
-#: includes/Emails/Catalog.php:39
+#: includes/Emails/Catalog.php:40
 msgid "Your offer was not chosen"
 msgstr "Tu oferta no ha sido elegida"
 
-#: includes/Emails/Catalog.php:40
+#: includes/Emails/Catalog.php:41
 msgid "Closed without choosing any offer (open offers)"
 msgstr "Cerrada sin elegir ninguna oferta (ofertas libres)"
 
-#: includes/Emails/Catalog.php:42
+#: includes/Emails/Catalog.php:43
 msgid "Administration"
 msgstr "Administración"
 
-#: includes/Emails/Catalog.php:43
+#: includes/Emails/Catalog.php:44
 msgid "Auction won, pending payment"
 msgstr "Subasta ganada, pendiente de pago"
 
-#: includes/Emails/Catalog.php:44
+#: includes/Emails/Catalog.php:45
 msgid "Auction ended without payment (unsold, awarded or pending your choice)"
 msgstr "Subasta terminada sin pago (sin venta, adjudicada o pendiente de que elijas)"
 
-#: includes/Emails/Catalog.php:45
+#: includes/Emails/Catalog.php:46
 msgid "Payment not received in time"
 msgstr "Pago no recibido a tiempo"
 
-#: includes/Emails/Catalog.php:47
+#: includes/Emails/Catalog.php:48
 msgid "Unexpected payment (paid twice or with another amount)"
 msgstr "Pago inesperado (pagado dos veces o con otro importe)"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:64
+#: includes/Emails/Notifications.php:66
 #, php-format
 msgid "The auction has ended: %s"
 msgstr "La subasta ha terminado: %s"
 
 #. translators: 1: user name, 2: auctioned item, 3: winning bid.
-#: includes/Emails/Notifications.php:69
+#: includes/Emails/Notifications.php:71
 #, php-format
 msgid "Hello %1$s, the auction for “%2$s” has ended. This time another bid won (%3$s). Thank you for taking part."
 msgstr "Hola, %1$s: la subasta de «%2$s» ha terminado. Esta vez ha ganado otra puja (%3$s). Gracias por participar."
 
 #. translators: 1: user name, 2: auctioned item.
-#: includes/Emails/Notifications.php:76
+#: includes/Emails/Notifications.php:78
 #, php-format
 msgid "Hello %1$s, the auction for “%2$s” has ended without a sale because the reserve price was not reached. Thank you for taking part."
 msgstr "Hola, %1$s: la subasta de «%2$s» ha terminado sin venta porque no se ha alcanzado el precio de reserva. Gracias por participar."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:108
+#: includes/Emails/Notifications.php:110
 #, php-format
 msgid "The auction ends soon: %s"
 msgstr "La subasta termina pronto: %s"
 
 #. translators: 1: user name, 2: auctioned item, 3: end date.
-#: includes/Emails/Notifications.php:112
+#: includes/Emails/Notifications.php:114
 #, php-format
 msgid "Hello %1$s, the auction for “%2$s” ends on %3$s."
 msgstr "Hola, %1$s: la subasta de «%2$s» termina el %3$s."
 
-#: includes/Emails/Notifications.php:118
+#: includes/Emails/Notifications.php:120
 msgid "If you want to improve or add an offer, this is the moment."
 msgstr "Si quieres mejorar tu oferta o añadir otra, este es el momento."
 
-#: includes/Emails/Notifications.php:119
+#: includes/Emails/Notifications.php:121
 msgid "If you want to bid again, this is the moment."
 msgstr "Si quieres volver a pujar, este es el momento."
 
-#: includes/Emails/Notifications.php:122
-#: includes/Emails/Notifications.php:643
+#: includes/Emails/Notifications.php:124
+#: includes/Emails/Notifications.php:171
+#: includes/Emails/Notifications.php:717
 msgid "View auction"
 msgstr "Ver la subasta"
 
-#: includes/Emails/Notifications.php:149
+#. translators: %s: auctioned item.
+#: includes/Emails/Notifications.php:159
+#, php-format
+msgid "The auction has started: %s"
+msgstr "Ha empezado la subasta: %s"
+
+#. translators: 1: user name, 2: auctioned item, 3: end date.
+#: includes/Emails/Notifications.php:163
+#, php-format
+msgid "Hello %1$s, the auction for “%2$s” you follow has started. It ends on %3$s."
+msgstr "Hola, %1$s: ha empezado la subasta de «%2$s» que sigues. Termina el %3$s."
+
+#: includes/Emails/Notifications.php:168
+msgid "You receive this email because you follow this auction. You can stop following it from the auction page."
+msgstr "Recibes este correo porque sigues esta subasta. Puedes dejar de seguirla desde la página de la subasta."
+
+#: includes/Emails/Notifications.php:223
 #, php-format
 msgid "Your offer has won: %s"
 msgstr "Tu oferta ha ganado: %s"
 
-#: includes/Emails/Notifications.php:151
+#: includes/Emails/Notifications.php:225
 #, php-format
 msgid "Your offer has been chosen: %s"
 msgstr "Tu oferta ha sido elegida: %s"
 
-#: includes/Emails/Notifications.php:156
+#: includes/Emails/Notifications.php:230
 #, php-format
 msgid "Hello %1$s, your offer for “%2$s” (%3$s) was the lowest and has won."
 msgstr "Hola, %1$s: tu oferta para «%2$s» (%3$s) ha sido la más baja y ha ganado."
 
-#: includes/Emails/Notifications.php:158
+#: includes/Emails/Notifications.php:232
 #, php-format
 msgid "Hello %1$s, your offer for “%2$s” (%3$s) has been chosen."
 msgstr "Hola, %1$s: tu oferta para «%2$s» (%3$s) ha sido elegida."
 
-#: includes/Emails/Notifications.php:163
+#: includes/Emails/Notifications.php:237
 msgid "We will contact you shortly to arrange the next steps."
 msgstr "Nos pondremos en contacto contigo en breve para concretar los siguientes pasos."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:174
+#: includes/Emails/Notifications.php:248
 #, php-format
 msgid "Your offer was not chosen: %s"
 msgstr "Tu oferta no ha sido elegida: %s"
 
-#: includes/Emails/Notifications.php:179
+#: includes/Emails/Notifications.php:253
 #, php-format
 msgid "Hello %1$s, thank you for your offer for “%2$s”. This time a lower offer has won."
 msgstr "Hola, %1$s: gracias por tu oferta para «%2$s». Esta vez ha ganado una oferta más baja."
 
-#: includes/Emails/Notifications.php:181
+#: includes/Emails/Notifications.php:255
 #, php-format
 msgid "Hello %1$s, thank you for your offer for “%2$s”. This time another offer has been chosen."
 msgstr "Hola, %1$s: gracias por tu oferta para «%2$s». Esta vez se ha elegido otra oferta."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:207
+#: includes/Emails/Notifications.php:281
 #, php-format
 msgid "Auction closed: %s"
 msgstr "Subasta cerrada: %s"
 
 #. translators: 1: user name, 2: auctioned item.
-#: includes/Emails/Notifications.php:211
+#: includes/Emails/Notifications.php:285
 #, php-format
 msgid "Hello %1$s, thank you for your offer for “%2$s”. The auction has been closed without choosing any offer."
 msgstr "Hola, %1$s: gracias por tu oferta para «%2$s». La subasta se ha cerrado sin elegir ninguna oferta."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:279
+#: includes/Emails/Notifications.php:353
 #, php-format
 msgid "There is a lower offer: %s"
 msgstr "Hay una oferta más baja: %s"
 
 #. translators: 1: user name, 2: auctioned item, 3: lowest offer.
-#: includes/Emails/Notifications.php:283
+#: includes/Emails/Notifications.php:357
 #, php-format
 msgid "Hello %1$s, someone has sent a lower offer for “%2$s”. The lowest offer is now %3$s."
 msgstr "Hola, %1$s: alguien ha enviado una oferta más baja para «%2$s». Ahora la oferta más baja es de %3$s."
 
 #. translators: %s: end date.
-#: includes/Emails/Notifications.php:290
-#: includes/Emails/Notifications.php:316
+#: includes/Emails/Notifications.php:364
+#: includes/Emails/Notifications.php:390
 #, php-format
 msgid "The auction ends on %s."
 msgstr "La subasta termina el %s."
 
-#: includes/Emails/Notifications.php:295
+#: includes/Emails/Notifications.php:369
 msgid "Improve your offer"
 msgstr "Mejorar mi oferta"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:305
+#: includes/Emails/Notifications.php:379
 #, php-format
 msgid "You have been outbid: %s"
 msgstr "Te han superado: %s"
 
 #. translators: 1: user name, 2: auctioned item, 3: new highest bid.
-#: includes/Emails/Notifications.php:309
+#: includes/Emails/Notifications.php:383
 #, php-format
 msgid "Hello %1$s, someone has placed a higher bid on “%2$s”. The highest bid is now %3$s."
 msgstr "Hola, %1$s: alguien ha hecho una puja más alta en «%2$s». Ahora la puja más alta es de %3$s."
 
-#: includes/Emails/Notifications.php:321
+#: includes/Emails/Notifications.php:395
 msgid "Bid again"
 msgstr "Volver a pujar"
 
 #. translators: 1: user name, 2: auctioned item, 3: final price.
-#: includes/Emails/Notifications.php:346
+#: includes/Emails/Notifications.php:420
 #, php-format
 msgid "Hello %1$s, congratulations! You won the auction for “%2$s” for %3$s."
 msgstr "Hola, %1$s: ¡enhorabuena! Has ganado la subasta de «%2$s» por %3$s."
 
 #. translators: 1: amount, 2: deadline.
-#: includes/Emails/Notifications.php:355
+#: includes/Emails/Notifications.php:429
 #, php-format
 msgid "Please pay %1$s before %2$s. After that date the auction may be offered to someone else."
 msgstr "Paga %1$s antes del %2$s. Pasada esa fecha, la subasta se podrá ofrecer a otra persona."
 
-#: includes/Emails/Notifications.php:359
+#: includes/Emails/Notifications.php:433
 msgid "You will need to log in with the account you used to bid."
 msgstr "Tendrás que iniciar sesión con la cuenta con la que pujaste."
 
-#: includes/Emails/Notifications.php:361
+#: includes/Emails/Notifications.php:435
 msgid "We will contact you shortly to arrange the payment."
 msgstr "Nos pondremos en contacto contigo en breve para concretar el pago."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:367
+#: includes/Emails/Notifications.php:441
 #, php-format
 msgid "You won the auction: %s"
 msgstr "Has ganado la subasta: %s"
 
-#: includes/Emails/Notifications.php:370
-#: includes/Emails/Notifications.php:425
-#: templates/auction-card.php:218
+#: includes/Emails/Notifications.php:444
+#: includes/Emails/Notifications.php:499
+#: templates/auction-card.php:228
 #: templates/my-auctions.php:59
 msgid "Pay now"
 msgstr "Pagar ahora"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:379
+#: includes/Emails/Notifications.php:453
 #, php-format
 msgid "Auction won: %s"
 msgstr "Subasta ganada: %s"
 
 #. translators: 1: auctioned item, 2: winner, 3: price.
-#: includes/Emails/Notifications.php:383
+#: includes/Emails/Notifications.php:457
 #, php-format
 msgid "The auction for “%1$s” was won by %2$s for %3$s."
 msgstr "La subasta de «%1$s» la ha ganado %2$s por %3$s."
 
 #. translators: 1: payment method, 2: deadline.
-#: includes/Emails/Notifications.php:390
+#: includes/Emails/Notifications.php:464
 #, php-format
 msgid "Payment method: %1$s. Deadline: %2$s."
 msgstr "Método de pago: %1$s. Plazo: %2$s."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:414
+#: includes/Emails/Notifications.php:488
 #, php-format
 msgid "Reminder: payment pending for %s"
 msgstr "Recordatorio: pago pendiente de %s"
 
 #. translators: 1: auctioned item, 2: amount, 3: deadline.
-#: includes/Emails/Notifications.php:418
+#: includes/Emails/Notifications.php:492
 #, php-format
 msgid "The payment for “%1$s” (%2$s) is still pending. The deadline is %3$s."
 msgstr "El pago de «%1$s» (%2$s) sigue pendiente. El plazo termina el %3$s."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:448
+#: includes/Emails/Notifications.php:522
 #, php-format
 msgid "The winner deleted their account: %s"
 msgstr "El ganador ha eliminado su cuenta: %s"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:451
+#: includes/Emails/Notifications.php:525
 #, php-format
 msgid "The account of the winner of “%s” was deleted before paying, so the payment can no longer be completed."
 msgstr "La cuenta del ganador de «%s» se eliminó antes de pagar, así que ya no se puede completar el pago."
 
-#: includes/Emails/Notifications.php:452
+#: includes/Emails/Notifications.php:526
 msgid "The auction is now marked as “payment expired” and the pending payment has been cancelled. You can relaunch it or close it without sale from the auction screen."
 msgstr "La subasta queda marcada como «Pago vencido» y se ha cancelado el pago pendiente. Puedes volver a lanzarla o cerrarla sin venta desde la pantalla de la subasta."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:464
+#: includes/Emails/Notifications.php:538
 #, php-format
 msgid "Payment deadline expired: %s"
 msgstr "Plazo de pago vencido: %s"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:467
+#: includes/Emails/Notifications.php:541
 #, php-format
 msgid "The deadline to pay for “%s” has expired. If you think this is a mistake, please contact us."
 msgstr "Ha vencido el plazo para pagar «%s». Si crees que es un error, ponte en contacto con nosotros."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:476
+#: includes/Emails/Notifications.php:550
 #, php-format
 msgid "Payment not received: %s"
 msgstr "Pago no recibido: %s"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:479
+#: includes/Emails/Notifications.php:553
 #, php-format
 msgid "The winner of “%s” did not pay in time. You can give them a new deadline, relaunch the auction or close it from the auction screen."
 msgstr "El ganador de «%s» no ha pagado a tiempo. Desde la pantalla de la subasta puedes darle un nuevo plazo, volver a lanzarla o cerrarla."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:500
+#: includes/Emails/Notifications.php:574
 #, php-format
 msgid "Unexpected payment, please check it: %s"
 msgstr "Pago inesperado, revísalo: %s"
 
 #. translators: 1: amount, 2: auctioned item.
-#: includes/Emails/Notifications.php:504
+#: includes/Emails/Notifications.php:578
 #, php-format
 msgid "A payment of %1$s for “%2$s” has been received, but it does not match what the auction was waiting for. It may have been paid twice."
 msgstr "Se ha recibido un pago de %1$s por «%2$s», pero no coincide con lo que esperaba la subasta. Puede que se haya pagado dos veces."
 
 #. translators: %s: payment reference.
-#: includes/Emails/Notifications.php:510
+#: includes/Emails/Notifications.php:584
 #, php-format
 msgid "The auction has not changed. Check the payment in your payment provider and refund it if needed. Reference: %s"
 msgstr "La subasta no ha cambiado. Revisa el pago en tu proveedor de pagos y devuélvelo si hace falta. Referencia: %s"
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:535
-#: includes/Emails/Notifications.php:547
+#: includes/Emails/Notifications.php:609
+#: includes/Emails/Notifications.php:621
 #, php-format
 msgid "Payment received: %s"
 msgstr "Pago recibido: %s"
 
 #. translators: 1: amount, 2: auctioned item.
-#: includes/Emails/Notifications.php:538
+#: includes/Emails/Notifications.php:612
 #, php-format
 msgid "We have received your payment of %1$s for “%2$s”. Thank you!"
 msgstr "Hemos recibido tu pago de %1$s por «%2$s». ¡Gracias!"
 
 #. translators: 1: amount, 2: auctioned item.
-#: includes/Emails/Notifications.php:550
+#: includes/Emails/Notifications.php:624
 #, php-format
 msgid "The winner has paid %1$s for “%2$s”."
 msgstr "El ganador ha pagado %1$s por «%2$s»."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:572
+#: includes/Emails/Notifications.php:646
 #, php-format
 msgid "Payment refunded: %s"
 msgstr "Pago devuelto: %s"
 
 #. translators: 1: amount, 2: auctioned item.
-#: includes/Emails/Notifications.php:575
+#: includes/Emails/Notifications.php:649
 #, php-format
 msgid "We have refunded %1$s of your payment for “%2$s”."
 msgstr "Te hemos devuelto %1$s de tu pago por «%2$s»."
 
-#: includes/Emails/Notifications.php:576
+#: includes/Emails/Notifications.php:650
 msgid "Depending on your bank, it can take a few days to appear in your account."
 msgstr "Según tu banco, puede tardar unos días en aparecer en tu cuenta."
 
 #. translators: 1: auctioned item, 2: provider, 3: offer amount.
-#: includes/Emails/Notifications.php:606
+#: includes/Emails/Notifications.php:680
 #, php-format
 msgid "The reverse auction for “%1$s” has ended. The lowest offer, from %2$s, is %3$s."
 msgstr "La subasta inversa de «%1$s» ha terminado. La oferta más baja, de %2$s, es de %3$s."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:613
+#: includes/Emails/Notifications.php:687
 #, php-format
 msgid "The auction for “%s” has ended. Choose the winning offer from the auction screen."
 msgstr "La subasta de «%s» ha terminado. Elige la oferta ganadora desde la pantalla de la subasta."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:616
+#: includes/Emails/Notifications.php:690
 #, php-format
 msgid "The auction for “%s” ended without a buyer."
 msgstr "La subasta de «%s» ha terminado sin comprador."
 
 #. translators: %s: auctioned item.
-#: includes/Emails/Notifications.php:623
+#: includes/Emails/Notifications.php:697
 #, php-format
 msgid "Auction ended: %s"
 msgstr "Subasta terminada: %s"
@@ -1541,8 +1563,8 @@ msgid "The maximum offer is %s."
 msgstr "La oferta máxima es de %s."
 
 #: includes/Frontend/Assets.php:79
-#: includes/Rest/Routes.php:173
-#: includes/Rest/Routes.php:216
+#: includes/Rest/Routes.php:236
+#: includes/Rest/Routes.php:279
 msgid "Please accept the auction terms."
 msgstr "Acepta las condiciones de la subasta."
 
@@ -1554,185 +1576,189 @@ msgstr "Algo ha fallado. Vuelve a intentarlo."
 msgid "Sending…"
 msgstr "Enviando…"
 
-#: includes/Frontend/AuctionView.php:143
-#: includes/Frontend/AuctionView.php:369
+#: includes/Frontend/AuctionView.php:145
+#: includes/Frontend/AuctionView.php:371
 msgid "Current bid"
 msgstr "Puja actual"
 
-#: includes/Frontend/AuctionView.php:181
-#: includes/Frontend/AuctionView.php:368
-#: includes/Frontend/MyAuctions.php:140
+#: includes/Frontend/AuctionView.php:183
+#: includes/Frontend/AuctionView.php:370
+#: includes/Frontend/MyAuctions.php:159
 msgid "Lowest offer"
 msgstr "Oferta más baja"
 
-#: includes/Frontend/AuctionView.php:185
+#: includes/Frontend/AuctionView.php:187
 msgid "No offers yet"
 msgstr "Todavía no hay ofertas"
 
-#: includes/Frontend/AuctionView.php:270
+#: includes/Frontend/AuctionView.php:272
 msgid "You"
 msgstr "Tú"
 
-#: includes/Frontend/AuctionView.php:274
+#: includes/Frontend/AuctionView.php:276
 #, php-format
 msgid "Provider %d"
 msgstr "Proveedor %d"
 
-#: includes/Frontend/AuctionView.php:276
+#: includes/Frontend/AuctionView.php:278
 #, php-format
 msgid "Bidder %d"
 msgstr "Pujador %d"
 
-#: includes/Frontend/AuctionView.php:367
+#: includes/Frontend/AuctionView.php:369
 #: templates/auction-card.php:64
 msgid "Current price"
 msgstr "Precio actual"
 
-#: includes/Frontend/AuctionView.php:388
+#: includes/Frontend/AuctionView.php:390
 #, php-format
 msgid "Your offer of %s was the lowest and has won. We will contact you shortly."
 msgstr "Tu oferta de %s ha sido la más baja y ha ganado. Nos pondremos en contacto contigo en breve."
 
-#: includes/Frontend/AuctionView.php:390
+#: includes/Frontend/AuctionView.php:392
 #, php-format
 msgid "The auction has ended. The lowest offer, %s, has won."
 msgstr "La subasta ha terminado. Ha ganado la oferta más baja, de %s."
 
-#: includes/Frontend/AuctionView.php:398
+#: includes/Frontend/AuctionView.php:400
 #, php-format
 msgid "Your offer of %s has been chosen. We will contact you shortly."
 msgstr "Tu oferta de %s ha sido elegida. Nos pondremos en contacto contigo en breve."
 
-#: includes/Frontend/AuctionView.php:399
+#: includes/Frontend/AuctionView.php:401
 msgid "The auction has ended and an offer has been chosen."
 msgstr "La subasta ha terminado y se ha elegido una oferta."
 
-#: includes/Frontend/AuctionView.php:401
-#: includes/Frontend/AuctionView.php:453
+#: includes/Frontend/AuctionView.php:403
+#: includes/Frontend/AuctionView.php:455
 msgid "The auction has ended. The offers are being reviewed."
 msgstr "La subasta ha terminado. Se están revisando las ofertas."
 
-#: includes/Frontend/AuctionView.php:403
-#: includes/Frontend/AuctionView.php:455
+#: includes/Frontend/AuctionView.php:405
+#: includes/Frontend/AuctionView.php:457
 msgid "This auction was cancelled."
 msgstr "Esta subasta se ha cancelado."
 
-#: includes/Frontend/AuctionView.php:406
+#: includes/Frontend/AuctionView.php:408
 msgid "The auction has ended without choosing an offer."
 msgstr "La subasta ha terminado sin elegir ninguna oferta."
 
-#: includes/Frontend/AuctionView.php:407
+#: includes/Frontend/AuctionView.php:409
 msgid "The auction has ended without offers."
 msgstr "La subasta ha terminado sin ofertas."
 
-#: includes/Frontend/AuctionView.php:413
+#: includes/Frontend/AuctionView.php:415
 msgid "Payment received. Thank you!"
 msgstr "Pago recibido. ¡Gracias!"
 
-#: includes/Frontend/AuctionView.php:416
+#: includes/Frontend/AuctionView.php:418
 msgid "Your payment has been refunded."
 msgstr "Se te ha devuelto el pago."
 
 #. translators: 1: final price, 2: amount to pay, 3: deadline.
-#: includes/Frontend/AuctionView.php:422
+#: includes/Frontend/AuctionView.php:424
 #, php-format
 msgid "You won this auction for %1$s. Please pay %2$s before %3$s."
 msgstr "Has ganado esta subasta por %1$s. Paga %2$s antes del %3$s."
 
 #. translators: %s: final price.
-#: includes/Frontend/AuctionView.php:430
+#: includes/Frontend/AuctionView.php:432
 #, php-format
 msgid "You won this auction for %s. We will contact you to arrange the payment."
 msgstr "Has ganado esta subasta por %s. Nos pondremos en contacto contigo para concretar el pago."
 
 #. translators: %s: final price.
-#: includes/Frontend/AuctionView.php:444
+#: includes/Frontend/AuctionView.php:446
 #, php-format
 msgid "You won this auction for %s."
 msgstr "Has ganado esta subasta por %s."
 
-#: includes/Frontend/AuctionView.php:450
+#: includes/Frontend/AuctionView.php:452
 #, php-format
 msgid "Sold for %s."
 msgstr "Vendida por %s."
 
-#: includes/Frontend/AuctionView.php:451
+#: includes/Frontend/AuctionView.php:453
 msgid "This auction has a winner."
 msgstr "Esta subasta tiene ganador."
 
-#: includes/Frontend/AuctionView.php:458
+#: includes/Frontend/AuctionView.php:460
 msgid "The auction has ended. The reserve price was not reached."
 msgstr "La subasta ha terminado. No se ha alcanzado el precio de reserva."
 
-#: includes/Frontend/AuctionView.php:460
+#: includes/Frontend/AuctionView.php:462
 msgid "This auction ended without a buyer."
 msgstr "Esta subasta ha terminado sin comprador."
 
-#: includes/Frontend/MyAuctions.php:50
+#: includes/Frontend/MyAuctions.php:51
 msgid "In progress"
 msgstr "En curso"
 
-#: includes/Frontend/MyAuctions.php:54
+#: includes/Frontend/MyAuctions.php:55
 msgid "Won"
 msgstr "Ganadas"
 
-#: includes/Frontend/MyAuctions.php:58
+#: includes/Frontend/MyAuctions.php:59
 msgid "Finished"
 msgstr "Terminadas"
 
-#: includes/Frontend/MyAuctions.php:105
+#: includes/Frontend/MyAuctions.php:63
+msgid "Following"
+msgstr "Siguiendo"
+
+#: includes/Frontend/MyAuctions.php:124
 msgid "(deleted)"
 msgstr "(eliminada)"
 
 #. translators: %d: number of offers.
-#: includes/Frontend/MyAuctions.php:123
+#: includes/Frontend/MyAuctions.php:142
 #, php-format
 msgid "%d offer"
 msgid_plural "%d offers"
 msgstr[0] "%d oferta"
 msgstr[1] "%d ofertas"
 
-#: includes/Frontend/MyAuctions.php:138
+#: includes/Frontend/MyAuctions.php:157
 msgid "Final price"
 msgstr "Precio final"
 
-#: includes/Frontend/MyAuctions.php:140
+#: includes/Frontend/MyAuctions.php:159
 msgid "Highest bid"
 msgstr "Puja más alta"
 
-#: includes/Frontend/MyAuctions.php:154
+#: includes/Frontend/MyAuctions.php:173
 msgid "Ended"
 msgstr "Terminó"
 
-#: includes/Frontend/MyAuctions.php:172
+#: includes/Frontend/MyAuctions.php:191
 msgid "Not started yet."
 msgstr "Todavía no ha empezado."
 
-#: includes/Frontend/MyAuctions.php:178
+#: includes/Frontend/MyAuctions.php:197
 #: templates/auction-card.php:134
 msgid "Your offer is the lowest."
 msgstr "Tu oferta es la más baja."
 
-#: includes/Frontend/MyAuctions.php:178
+#: includes/Frontend/MyAuctions.php:197
 #: templates/auction-card.php:157
 msgid "You have the highest bid."
 msgstr "Tienes la puja más alta."
 
-#: includes/Frontend/MyAuctions.php:181
+#: includes/Frontend/MyAuctions.php:200
 #: templates/auction-card.php:135
 msgid "There is a lower offer than yours."
 msgstr "Hay una oferta más baja que la tuya."
 
-#: includes/Frontend/MyAuctions.php:181
+#: includes/Frontend/MyAuctions.php:200
 #: templates/auction-card.php:158
 msgid "You have been outbid."
 msgstr "Te han superado."
 
-#: includes/Frontend/MyAuctions.php:183
+#: includes/Frontend/MyAuctions.php:202
 msgid "Offers are sealed. The result will be known when the auction ends."
 msgstr "Las ofertas son cerradas. El resultado se sabrá cuando termine la subasta."
 
-#: includes/Install.php:89
+#: includes/Install.php:90
 msgid "Bidder"
 msgstr "Pujador"
 
@@ -1827,71 +1853,95 @@ msgstr "Pujas y ofertas de Bidflex"
 msgid "Auction bids and offers"
 msgstr "Pujas y ofertas en subastas"
 
+#: includes/Privacy.php:136
+msgid "Auctions followed"
+msgstr "Subastas seguidas"
+
 #. translators: %d: number of auctions.
-#: includes/Privacy.php:180
+#: includes/Privacy.php:204
 #, php-format
 msgid "Bids in %d auction were kept because the auction is still running or pending payment or a decision. Erase them again when it is over."
 msgid_plural "Bids in %d auctions were kept because the auctions are still running or pending payment or a decision. Erase them again when they are over."
 msgstr[0] "Se han conservado las pujas de %d subasta porque sigue en marcha o pendiente de pago o de una decisión. Vuelve a borrarlas cuando termine."
 msgstr[1] "Se han conservado las pujas de %d subastas porque siguen en marcha o pendientes de pago o de una decisión. Vuelve a borrarlas cuando terminen."
 
-#: includes/Privacy.php:267
+#: includes/Privacy.php:291
 msgid "This is a description of the data Bidflex stores. Adapt it to your site: the legal wording is your responsibility."
 msgstr "Esta es una descripción de los datos que guarda Bidflex. Adáptala a tu web: la redacción legal es responsabilidad tuya."
 
-#: includes/Privacy.php:268
+#: includes/Privacy.php:292
 msgid "When you bid or send an offer in an auction, we store the amount, the date and time, your user account and, in offers, the comment you write. Other visitors only see the amounts, without names (“Bidder 1”, “Provider 2”…); offer comments are only seen by the site administration. We do not store your IP address."
 msgstr "Cuando pujas o envías una oferta en una subasta, guardamos el importe, la fecha y la hora, tu cuenta de usuario y, en las ofertas, el comentario que escribas. Las demás personas que visitan la web solo ven los importes, sin nombres («Pujador 1», «Proveedor 2»…); los comentarios de las ofertas solo los ve la administración del sitio. No guardamos tu dirección IP."
 
-#: includes/Privacy.php:269
+#: includes/Privacy.php:293
 msgid "If you win, your name and email are used to contact you and, if you pay online, to create the order or the payment session."
 msgstr "Si ganas, usamos tu nombre y tu email para ponernos en contacto contigo y, si pagas online, para crear el pedido o la sesión de pago."
 
-#: includes/Privacy.php:270
+#: includes/Privacy.php:294
 msgid "You can ask for a copy of these data or for them to be erased. On erasure your bids are kept as anonymous amounts, so that the auction history remains correct; bids in auctions that are still running or pending payment are kept until they end."
 msgstr "Puedes pedir una copia de estos datos o que se borren. Al borrarlos, tus pujas se conservan como importes anónimos para que el historial de la subasta siga siendo correcto; las pujas de subastas que siguen en marcha o pendientes de pago se conservan hasta que terminan."
 
-#: includes/Rest/Routes.php:129
+#: includes/Rest/Routes.php:154
 msgid "Please log in to take part."
 msgstr "Inicia sesión para participar."
 
-#: includes/Rest/Routes.php:141
+#: includes/Rest/Routes.php:166
 msgid "Auction not found."
 msgstr "No se ha encontrado la subasta."
 
+#: includes/Rest/Routes.php:199
+msgid "You no longer follow this auction."
+msgstr "Ya no sigues esta subasta."
+
+#: includes/Rest/Routes.php:202
+msgid "This auction has ended."
+msgstr "Esta subasta ha terminado."
+
+#: includes/Rest/Routes.php:209
+msgid "You follow this auction. We will email you when it starts and shortly before it ends."
+msgstr "Sigues esta subasta. Te avisaremos por correo cuando empiece y poco antes de que termine."
+
+#: includes/Rest/Routes.php:210
+msgid "You follow this auction. We will email you shortly before it ends."
+msgstr "Sigues esta subasta. Te avisaremos por correo poco antes de que termine."
+
 #. translators: %s: price.
-#: includes/Rest/Routes.php:194
+#: includes/Rest/Routes.php:257
 #, php-format
 msgid "Done! It is yours for %s. You will receive an email with the next steps."
 msgstr "¡Hecho! Es tuyo por %s. Recibirás un email con los siguientes pasos."
 
 #. translators: 1: bid amount, 2: current bid.
-#: includes/Rest/Routes.php:256
+#: includes/Rest/Routes.php:319
 #, php-format
 msgid "Your bid of %1$s has been placed, but another bidder had a higher automatic bid. The current bid is %2$s."
 msgstr "Tu puja de %1$s se ha registrado, pero otro pujador tenía una puja automática más alta. La puja actual es de %2$s."
 
 #. translators: %s: offer amount.
-#: includes/Rest/Routes.php:258
+#: includes/Rest/Routes.php:321
 #, php-format
 msgid "Your offer of %s has been sent. It is the lowest offer right now."
 msgstr "Se ha enviado tu oferta de %s. Ahora mismo es la oferta más baja."
 
 #. translators: %s: offer amount.
-#: includes/Rest/Routes.php:260
+#: includes/Rest/Routes.php:323
 #, php-format
 msgid "Your offer of %s has been sent."
 msgstr "Se ha enviado tu oferta de %s."
 
 #. translators: %s: bid amount.
-#: includes/Rest/Routes.php:262
+#: includes/Rest/Routes.php:325
 #, php-format
 msgid "Your bid of %s has been placed. You have the highest bid."
 msgstr "Se ha registrado tu puja de %s. Tienes la puja más alta."
 
-#: includes/Scheduler.php:57
+#: includes/Scheduler.php:59
 msgid "Every five minutes (Bidflex)"
 msgstr "Cada cinco minutos (Bidflex)"
+
+#: includes/Watchlist.php:68
+msgid "You follow too many auctions. Stop following some first."
+msgstr "Sigues demasiadas subastas. Deja de seguir alguna antes."
 
 #. translators: %s: date of the service or event.
 #: templates/auction-card.php:42
@@ -1997,15 +2047,29 @@ msgstr "Pujar"
 msgid "Minimum bid:"
 msgstr "Puja mínima:"
 
+#: templates/auction-card.php:184
+msgid "Log in to follow this auction"
+msgstr "Inicia sesión para seguir esta subasta"
+
 #: templates/auction-card.php:186
+#: templates/auction-card.php:187
+msgid "Stop following"
+msgstr "Dejar de seguir"
+
+#: templates/auction-card.php:186
+#: templates/auction-card.php:187
+msgid "Follow this auction"
+msgstr "Seguir esta subasta"
+
+#: templates/auction-card.php:196
 msgid "Your offers"
 msgstr "Tus ofertas"
 
-#: templates/auction-card.php:201
+#: templates/auction-card.php:211
 msgid "Bid history"
 msgstr "Historial de pujas"
 
-#: templates/auction-card.php:202
+#: templates/auction-card.php:212
 msgid "No bids yet. Be the first!"
 msgstr "Todavía no hay pujas. ¡Sé la primera persona en pujar!"
 

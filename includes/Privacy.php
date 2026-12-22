@@ -126,6 +126,25 @@ final class Privacy {
 			);
 		}
 
+		// The watch list goes with the first page.
+		if ( 1 === $page ) {
+			foreach ( Watchlist::ids( $user->ID ) as $auction_id ) {
+				$auction = Auction::get( $auction_id );
+				$host    = $auction ? get_post( $auction->host_id() ) : null;
+				$items[] = array(
+					'group_id'    => 'bidflex-watch',
+					'group_label' => __( 'Auctions followed', 'bidflex' ),
+					'item_id'     => 'bidflex-watch-' . $auction_id,
+					'data'        => array(
+						array(
+							'name'  => __( 'Auction', 'bidflex' ),
+							'value' => $host ? get_the_title( $host ) : '#' . $auction_id,
+						),
+					),
+				);
+			}
+		}
+
 		return array(
 			'data' => $items,
 			'done' => count( $bids ) < self::PER_PAGE,
@@ -172,6 +191,11 @@ final class Privacy {
 
 		// Auctions they won and that are over no longer point to them.
 		$this->forget_winner( $user->ID );
+
+		if ( Watchlist::ids( $user->ID ) ) {
+			delete_user_option( $user->ID, Watchlist::OPTION );
+			$result['items_removed'] = true;
+		}
 
 		if ( $retained ) {
 			$result['items_retained'] = true;

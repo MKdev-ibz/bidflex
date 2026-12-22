@@ -12,6 +12,7 @@ use Bidflex\Bids\BidRepository;
 use Bidflex\Dates;
 use Bidflex\Money;
 use Bidflex\Scheduler;
+use Bidflex\Watchlist;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -58,15 +59,21 @@ final class MyAuctions {
 				'title' => __( 'Finished', 'bidflex' ),
 				'rows'  => array(),
 			),
+			'watching'    => array(
+				'title' => __( 'Following', 'bidflex' ),
+				'rows'  => array(),
+			),
 		);
+		$taken_part = array();
 
 		foreach ( BidRepository::auctions_of_user( $user_id ) as $auction_id ) {
 			$auction = Auction::get( $auction_id );
 			if ( ! $auction || 'trash' === $auction->post()->post_status ) {
 				continue;
 			}
-			$auction = Scheduler::refresh( $auction );
-			$row     = self::row( $auction, $user_id );
+			$taken_part[ $auction_id ] = true;
+			$auction                   = Scheduler::refresh( $auction );
+			$row                       = self::row( $auction, $user_id );
 			if ( null === $row ) {
 				continue;
 			}
@@ -76,6 +83,18 @@ final class MyAuctions {
 				$groups['won']['rows'][] = $row;
 			} else {
 				$groups['finished']['rows'][] = $row;
+			}
+		}
+
+		// Followed and not taken part in yet. Once they end they leave the list.
+		foreach ( Watchlist::ids( $user_id ) as $auction_id ) {
+			$auction = isset( $taken_part[ $auction_id ] ) ? null : Auction::get( $auction_id );
+			if ( ! $auction || 'publish' !== $auction->post()->post_status ) {
+				continue;
+			}
+			$row = self::row( Scheduler::refresh( $auction ), $user_id );
+			if ( null !== $row && 'ended' !== $row['phase'] ) {
+				$groups['watching']['rows'][] = $row;
 			}
 		}
 

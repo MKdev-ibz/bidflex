@@ -15,6 +15,7 @@ use Bidflex\Dates;
 use Bidflex\Money;
 use Bidflex\Payments\PaymentService;
 use Bidflex\Scheduler;
+use Bidflex\Watchlist;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -39,6 +40,7 @@ final class Notifications {
 		add_action( 'bidfx_offers_declined', array( $this, 'offers_declined' ) );
 		add_action( 'bidfx_auction_closed', array( $this, 'forward_lost' ), 20, 3 );
 		add_action( Scheduler::ENDING_HOOK, array( $this, 'ending_soon' ) );
+		add_action( 'bidfx_state_changed', array( $this, 'started' ), 10, 3 );
 	}
 
 	/**
@@ -100,7 +102,7 @@ final class Notifications {
 		$url    = get_permalink( $auction->host_id() );
 		$offers = Permissions::is_offer_type( $auction->type() );
 
-		foreach ( $this->participants( $auction, 0 ) as $user ) {
+		foreach ( $this->with_followers( $auction, $this->participants( $auction, 0 ) ) as $user ) {
 			Mailer::send_email(
 				'ending_soon',
 				$user->user_email,
@@ -123,6 +125,78 @@ final class Notifications {
 				auction: $auction
 			);
 		}
+	}
+
+	/**
+	 * Followers of a scheduled auction: it has started. Sent once.
+	 *
+	 * @param int    $auction_id Auction ID.
+	 * @param string $from       Previous state.
+	 * @param string $to         New state.
+	 */
+	public function started( $auction_id, $from, $to ): void {
+		// Moved back to scheduled (new start date): it may be announced again.
+		if ( StateMachine::SCHEDULED === $to ) {
+			delete_post_meta( (int) $auction_id, '_bidfx_started_sent' );
+			return;
+		}
+		if ( StateMachine::SCHEDULED !== $from || StateMachine::ACTIVE !== $to ) {
+			return;
+		}
+		$auction = Auction::get( (int) $auction_id );
+		if ( ! $auction || 'publish' !== $auction->post()->post_status || $auction->end() <= time() || $auction->meta( 'started_sent' ) ) {
+			return;
+		}
+		update_post_meta( $auction->id(), '_bidfx_started_sent', time() );
+
+		$title = $this->title( $auction );
+		$url   = get_permalink( $auction->host_id() );
+		foreach ( $this->with_followers( $auction, array() ) as $user ) {
+			Mailer::send_email(
+				'started',
+				$user->user_email,
+				/* translators: %s: auctioned item. */
+				sprintf( __( 'The auction has started: %s', 'bidflex' ), $title ),
+				array(
+					sprintf(
+						/* translators: 1: user name, 2: auctioned item, 3: end date. */
+						__( 'Hello %1$s, the auction for “%2$s” you follow has started. It ends on %3$s.', 'bidflex' ),
+						$user->display_name,
+						$title,
+						Dates::format( $auction->end() )
+					),
+					__( 'You receive this email because you follow this auction. You can stop following it from the auction page.', 'bidflex' ),
+				),
+				$url ? $url . '#bidfx-' . $auction->id() : '',
+				__( 'View auction', 'bidflex' ),
+				auction: $auction
+			);
+		}
+	}
+
+	/**
+	 * Adds the followers of an auction to a list of users, without repeating anyone.
+	 * Owners of the auction are left out: they cannot take part.
+	 *
+	 * @param Auction    $auction Auction.
+	 * @param \WP_User[] $users   Users.
+	 * @return \WP_User[]
+	 */
+	private function with_followers( Auction $auction, array $users ): array {
+		$out = array();
+		foreach ( $users as $user ) {
+			$out[ $user->ID ] = $user;
+		}
+		foreach ( Watchlist::followers( $auction->id() ) as $uid ) {
+			if ( isset( $out[ $uid ] ) || Permissions::is_owner( $auction, $uid ) ) {
+				continue;
+			}
+			$user = get_userdata( $uid );
+			if ( $user instanceof \WP_User ) {
+				$out[ $uid ] = $user;
+			}
+		}
+		return array_values( $out );
 	}
 
 	/**

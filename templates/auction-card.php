@@ -179,6 +179,16 @@ $bidfx_offers  = in_array( $bidfx_type, array( 'reverse', 'offers' ), true );
 		?>
 	</div>
 
+	<div class="bidfx-auction__watch" data-bidfx-section="scheduled active" <?php echo in_array( $bidfx_phase, array( 'scheduled', 'active' ), true ) ? '' : 'hidden'; ?>>
+		<?php if ( ! $bidfx_user['logged_in'] ) : ?>
+			<a href="<?php echo esc_url( $args['login_url'] ); ?>"><?php esc_html_e( 'Log in to follow this auction', 'bidflex' ); ?></a>
+		<?php elseif ( empty( $bidfx_user['is_owner'] ) ) : ?>
+			<button type="button" class="bidfx-auction__watch-button" data-bidfx-watch data-label-on="<?php esc_attr_e( 'Stop following', 'bidflex' ); ?>" data-label-off="<?php esc_attr_e( 'Follow this auction', 'bidflex' ); ?>">
+				<?php echo empty( $bidfx_user['watching'] ) ? esc_html__( 'Follow this auction', 'bidflex' ) : esc_html__( 'Stop following', 'bidflex' ); ?>
+			</button>
+		<?php endif; ?>
+	</div>
+
 	<p class="bidfx-auction__message" data-bidfx-message role="status" aria-live="polite"></p>
 
 	<?php if ( isset( $bidfx_data['mine'] ) ) : ?>

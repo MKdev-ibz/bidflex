@@ -23,6 +23,7 @@ final class Scheduler {
 
 	const CLOSE_HOOK  = 'bidfx_close_auction';
 	const ENDING_HOOK = 'bidfx_ending_soon';
+	const OPEN_HOOK   = 'bidfx_open_auction';
 	const SWEEP_HOOK  = 'bidfx_sweep';
 	const SCHEDULE    = 'bidfx_five_minutes';
 
@@ -39,6 +40,7 @@ final class Scheduler {
 		add_action( 'init', array( $this, 'ensure_sweep' ) );
 		add_action( self::SWEEP_HOOK, array( self::class, 'sweep' ) );
 		add_action( self::CLOSE_HOOK, array( self::class, 'refresh_id' ) );
+		add_action( self::OPEN_HOOK, array( self::class, 'refresh_id' ) );
 		add_action( 'before_delete_post', array( $this, 'on_delete' ), 10, 2 );
 		add_action( 'wp_trash_post', array( $this, 'on_trash' ) );
 		add_action( 'untrashed_post', array( $this, 'on_untrash' ) );
@@ -76,8 +78,13 @@ final class Scheduler {
 	public static function schedule_close( Auction $auction ): void {
 		wp_clear_scheduled_hook( self::CLOSE_HOOK, array( $auction->id() ) );
 		wp_clear_scheduled_hook( self::ENDING_HOOK, array( $auction->id() ) );
+		wp_clear_scheduled_hook( self::OPEN_HOOK, array( $auction->id() ) );
 		if ( ! in_array( $auction->state(), array( StateMachine::SCHEDULED, StateMachine::ACTIVE ), true ) || $auction->end() <= time() ) {
 			return;
+		}
+		// Opens on time (not at the next sweep), so the "it has started" email arrives on time.
+		if ( StateMachine::SCHEDULED === $auction->state() && $auction->start() > time() ) {
+			wp_schedule_single_event( $auction->start(), self::OPEN_HOOK, array( $auction->id() ) );
 		}
 		wp_schedule_single_event( $auction->end(), self::CLOSE_HOOK, array( $auction->id() ) );
 
@@ -297,6 +304,7 @@ final class Scheduler {
 		if ( Auction::POST_TYPE === $post->post_type ) {
 			wp_clear_scheduled_hook( self::CLOSE_HOOK, array( (int) $post_id ) );
 			wp_clear_scheduled_hook( self::ENDING_HOOK, array( (int) $post_id ) );
+			wp_clear_scheduled_hook( self::OPEN_HOOK, array( (int) $post_id ) );
 			BidRepository::delete_for_auction( (int) $post_id );
 			return;
 		}
@@ -321,6 +329,7 @@ final class Scheduler {
 		if ( Auction::POST_TYPE === get_post_type( $post_id ) ) {
 			wp_clear_scheduled_hook( self::CLOSE_HOOK, array( $post_id ) );
 			wp_clear_scheduled_hook( self::ENDING_HOOK, array( $post_id ) );
+			wp_clear_scheduled_hook( self::OPEN_HOOK, array( $post_id ) );
 			return;
 		}
 

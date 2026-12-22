@@ -93,6 +93,30 @@
 	opacity: 0.6;
 }
 
+.bidfx-auction__watch {
+	margin: 0.75em 0 0;
+}
+
+.bidfx-auction__watch-button {
+	padding: 0.35em 0.9em;
+	border: 1px solid var(--bidfx-border);
+	border-radius: calc(var(--bidfx-radius) - 2px);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.bidfx-auction__watch-button:hover,
+.bidfx-auction__watch-button:focus-visible {
+	background: var(--bidfx-muted);
+}
+
+.bidfx-auction__watch-button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
 .bidfx-auction__message:empty {
 	display: none;
 }

@@ -9,7 +9,7 @@
  * @var array $args {
  *     @type bool   $logged_in Whether the visitor is logged in.
  *     @type string $login_url Login URL that returns to this page.
- *     @type array  $groups    active / won / finished, each with title and rows (see MyAuctions::row()).
+ *     @type array  $groups    active / won / finished / watching, each with title and rows (see MyAuctions::row()).
  * }
  */
 

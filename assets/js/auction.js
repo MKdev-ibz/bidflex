@@ -133,6 +133,10 @@
 		this.button = el.querySelector( '[data-bidfx-accept]' );
 		this.form = el.querySelector( '[data-bidfx-bid-form]' );
 		this.amount = el.querySelector( '[data-bidfx-amount]' );
+		this.watchButton = el.querySelector( '[data-bidfx-watch]' );
+		if ( this.watchButton ) {
+			this.watchButton.addEventListener( 'click', this.watch.bind( this ) );
+		}
 		this.amountTouched = false;
 		try {
 			this.data = JSON.parse( el.getAttribute( 'data-bidfx-state' ) || '{}' );
@@ -177,6 +181,7 @@
 		this.data = data;
 		this.offset = data.server_time - Date.now() / 1000;
 		this.el.setAttribute( 'data-bidfx-phase', phase );
+		this.showWatching();
 
 		this.el.querySelectorAll( '[data-bidfx-section]' ).forEach( function ( node ) {
 			node.hidden = -1 === node.getAttribute( 'data-bidfx-section' ).split( ' ' ).indexOf( phase );
@@ -351,6 +356,36 @@
 			this.message.textContent = text;
 			this.message.classList.toggle( 'is-error', !! isError );
 		}
+	};
+
+	Card.prototype.showWatching = function () {
+		var on = !! ( this.data.user && this.data.user.watching );
+		if ( this.watchButton ) {
+			this.watchButton.textContent = this.watchButton.getAttribute( on ? 'data-label-on' : 'data-label-off' );
+		}
+	};
+
+	Card.prototype.watch = function () {
+		var self = this;
+		var on = !! ( this.data.user && this.data.user.watching );
+		if ( this.watching ) {
+			return;
+		}
+		this.watching = true;
+		this.watchButton.disabled = true;
+		request( 'auctions/' + this.id + '/watch', { method: on ? 'DELETE' : 'POST' } ).then( function ( res ) {
+			if ( res.ok && res.json.success ) {
+				self.apply( res.json.auction );
+				self.say( res.json.message );
+			} else {
+				self.say( res.json.message || cfg.i18n.error, true );
+			}
+		} ).catch( function () {
+			self.say( cfg.i18n.error, true );
+		} ).then( function () {
+			self.watching = false;
+			self.watchButton.disabled = false;
+		} );
 	};
 
 	Card.prototype.accept = function () {

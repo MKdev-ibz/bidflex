@@ -27,6 +27,7 @@ final class Install {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Scheduler::SWEEP_HOOK );
 		wp_unschedule_hook( Scheduler::CLOSE_HOOK );
+		wp_unschedule_hook( Scheduler::OPEN_HOOK );
 		wp_unschedule_hook( Payments\PaymentService::CRON_REMINDER );
 		wp_unschedule_hook( Payments\PaymentService::CRON_EXPIRE );
 		wp_unschedule_hook( Scheduler::ENDING_HOOK );

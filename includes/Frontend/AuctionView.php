@@ -18,6 +18,7 @@ use Bidflex\Bids\Permissions;
 use Bidflex\Dates;
 use Bidflex\Money;
 use Bidflex\Payments\PaymentService;
+use Bidflex\Watchlist;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -91,6 +92,7 @@ final class AuctionView {
 				'can_bid'   => Permissions::can_bid( $auction, $user_id ),
 				'is_winner' => $user_id > 0 && $winner === $user_id,
 				'is_owner'  => Permissions::is_owner( $auction, $user_id ),
+				'watching'  => Watchlist::has( $user_id, $auction->id() ),
 			),
 		);
 

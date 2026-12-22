@@ -31,7 +31,8 @@ final class Catalog {
 				'payment_refunded' => __( 'Payment refunded', 'bidflex' ),
 				'outbid'           => __( 'You have been outbid (forward auction)', 'bidflex' ),
 				'lost'             => __( 'You did not win (forward auction)', 'bidflex' ),
-				'ending_soon'      => __( 'The auction ends soon (to everyone who has taken part)', 'bidflex' ),
+				'ending_soon'      => __( 'The auction ends soon (to everyone who has taken part or follows it)', 'bidflex' ),
+				'started'          => __( 'An auction you follow has started', 'bidflex' ),
 			),
 			__( 'Providers', 'bidflex' )      => array(
 				'lower_offer'     => __( 'There is a lower offer (reverse auction)', 'bidflex' ),

@@ -16,6 +16,8 @@ use Bidflex\Frontend\AuctionView;
 use Bidflex\Money;
 use Bidflex\Scheduler;
 use Bidflex\Settings;
+use Bidflex\Watchlist;
+use Bidflex\Auction\StateMachine;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -109,6 +111,29 @@ final class Routes {
 			)
 		);
 
+		register_rest_route(
+			self::NAMESPACE,
+			'/auctions/(?P<id>\d+)/watch',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'watch' ),
+					'permission_callback' => array( $this, 'require_login' ),
+				),
+				array(
+					'methods'             => \WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'watch' ),
+					'permission_callback' => array( $this, 'require_login' ),
+				),
+				'args' => array(
+					'id' => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+				),
+			)
+		);
+
 		/**
 		 * Lets add-ons register more routes in the bidfx/v1 namespace.
 		 *
@@ -155,6 +180,44 @@ final class Routes {
 			return $auction;
 		}
 		return $this->no_cache( rest_ensure_response( AuctionView::data( $auction, get_current_user_id() ) ) );
+	}
+
+	/**
+	 * POST (follow) or DELETE (stop following) /auctions/{id}/watch.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function watch( \WP_REST_Request $request ) {
+		$auction = $this->load( $request );
+		if ( is_wp_error( $auction ) ) {
+			return $auction;
+		}
+		$user_id = get_current_user_id();
+		if ( 'DELETE' === $request->get_method() ) {
+			Watchlist::remove( $user_id, $auction->id() );
+			$message = __( 'You no longer follow this auction.', 'bidflex' );
+		} else {
+			if ( ! Watchlist::is_open( $auction->id() ) ) {
+				return new \WP_Error( 'bidfx_watch_ended', __( 'This auction has ended.', 'bidflex' ), array( 'status' => 400 ) );
+			}
+			$added = Watchlist::add( $user_id, $auction->id() );
+			if ( is_wp_error( $added ) ) {
+				return $added;
+			}
+			$message = StateMachine::SCHEDULED === $auction->state()
+				? __( 'You follow this auction. We will email you when it starts and shortly before it ends.', 'bidflex' )
+				: __( 'You follow this auction. We will email you shortly before it ends.', 'bidflex' );
+		}
+		return $this->no_cache(
+			rest_ensure_response(
+				array(
+					'success' => true,
+					'message' => $message,
+					'auction' => AuctionView::data( $auction, $user_id ),
+				)
+			)
+		);
 	}
 
 	/**
